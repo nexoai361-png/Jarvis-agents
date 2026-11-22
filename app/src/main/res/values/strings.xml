@@ -108,4 +108,14 @@
     <string name="byok_cd_toggle_key">Toggle API key visibility</string>
     <string name="byok_save_configuration">Save configuration</string>
     <string name="byok_security_note">UI preview only — keys stay in session state.</string>
+    <string name="chat_ui_default_reply">What can I help with?</string>
+    <string name="cd_chat_copy">Copy response</string>
+    <string name="cd_chat_thumbs_up">Like response</string>
+    <string name="cd_chat_thumbs_down">Dislike response</string>
+    <string name="cd_chat_speak">Read aloud</string>
+    <string name="cd_chat_share">Share response</string>
+    <string name="cd_chat_more">More options</string>
+    <string name="chat_action_copy">Copy</string>
+    <string name="chat_action_copied">Copied</string>
+    <string name="chat_action_share">Share</string>
 </resources>

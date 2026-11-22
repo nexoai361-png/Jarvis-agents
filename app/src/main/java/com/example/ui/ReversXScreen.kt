@@ -25,16 +25,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -143,6 +147,7 @@ fun ReversXScreen(
     }
 
   val justNowLabel = stringResource(R.string.sidebar_chat_just_now)
+  val defaultAiReply = stringResource(R.string.chat_ui_default_reply)
   val imagePromptPrefix = stringResource(R.string.prompt_prefix_image)
   val writePromptPrefix = stringResource(R.string.prompt_prefix_write)
   val searchPromptPrefix = stringResource(R.string.prompt_prefix_search)
@@ -185,8 +190,7 @@ fun ReversXScreen(
           Modifier.fillMaxSize()
             .widthIn(max = 600.dp)
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding(),
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
       ) {
         TopActionBar(
           isTemporaryChat = uiState.isTemporaryChat,
@@ -198,32 +202,40 @@ fun ReversXScreen(
         Box(
           modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-          Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
-          ) {
-            AnimatedVisibility(
-              visible = uiState.isTemporaryChat,
-              enter = fadeIn(),
-              exit = fadeOut(),
+          if (uiState.activeMessages.isNotEmpty()) {
+            ChatMessageList(
+              messages = uiState.activeMessages,
+              onSetFeedback = viewModel::onSetMessageFeedback,
+              modifier = Modifier.fillMaxSize(),
+            )
+          } else {
+            Column(
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+              modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
             ) {
-              StatusPill(text = stringResource(R.string.temp_chat_active))
+              AnimatedVisibility(
+                visible = uiState.isTemporaryChat,
+                enter = fadeIn(),
+                exit = fadeOut(),
+              ) {
+                StatusPill(text = stringResource(R.string.temp_chat_active))
+              }
             }
-          }
 
-          Text(
-            text = stringResource(R.string.app_name),
-            style =
-              MaterialTheme.typography.headlineMedium.copy(
-                fontFamily = SourceCodeProFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 28.sp,
-                letterSpacing = (-0.8).sp,
-              ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-            modifier = Modifier.align(Alignment.Center).testTag("center_brand_title"),
-          )
+            Text(
+              text = stringResource(R.string.app_name),
+              style =
+                MaterialTheme.typography.headlineMedium.copy(
+                  fontFamily = SourceCodeProFontFamily,
+                  fontWeight = FontWeight.Medium,
+                  fontSize = 28.sp,
+                  letterSpacing = (-0.8).sp,
+                ),
+              color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+              modifier = Modifier.align(Alignment.Center).testTag("center_brand_title"),
+            )
+          }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -257,7 +269,7 @@ fun ReversXScreen(
           },
           onPrimaryActionClick = {
             if (uiState.inputText.isNotBlank()) {
-              viewModel.onSubmitInput(justNowLabel)
+              viewModel.onSubmitInput(justNowLabel, defaultAiReply)
             } else {
               VoiceSoundPlayer.playActivationChime()
               viewModel.onOpenVoiceMode()
@@ -280,7 +292,7 @@ fun ReversXScreen(
       onListeningChanged = viewModel::onVoiceListeningChanged,
       onAmplitudeChanged = viewModel::onVoiceAmplitudeChanged,
       onTranscriptChanged = viewModel::onVoiceTranscriptChanged,
-      onSendPromptToChat = { viewModel.onSendVoicePromptToChat(justNowLabel) },
+      onSendPromptToChat = { viewModel.onSendVoicePromptToChat(justNowLabel, defaultAiReply) },
       onClose = viewModel::onCloseVoiceMode,
     )
   }

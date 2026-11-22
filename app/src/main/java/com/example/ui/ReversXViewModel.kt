@@ -7,6 +7,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+enum class ChatFeedback {
+  NONE,
+  LIKED,
+  DISLIKED,
+}
+
+data class ChatMessage(
+  val id: String = UUID.randomUUID().toString(),
+  val text: String,
+  val isFromUser: Boolean,
+  val attachmentLabel: String? = null,
+  val feedback: ChatFeedback = ChatFeedback.NONE,
+)
+
 data class ChatHistoryItem(
   val id: String,
   val title: String,
@@ -36,6 +50,8 @@ data class ReversXUiState(
   val isAttachmentPhoto: Boolean = false,
   val sidebarSearchQuery: String = "",
   val chatHistory: List<ChatHistoryItem> = emptyList(),
+  val conversations: Map<String, List<ChatMessage>> = emptyMap(),
+  val activeMessages: List<ChatMessage> = emptyList(),
   val activeChatId: String? = null,
 )
 
@@ -52,7 +68,14 @@ class ReversXViewModel : ViewModel() {
   }
 
   fun onToggleTemporaryChat() {
-    _uiState.update { it.copy(isTemporaryChat = !it.isTemporaryChat) }
+    _uiState.update { state ->
+      val nextTemp = !state.isTemporaryChat
+      state.copy(
+        isTemporaryChat = nextTemp,
+        activeChatId = null,
+        activeMessages = emptyList(),
+      )
+    }
   }
 
   fun onOpenVoiceMode() {
@@ -108,7 +131,10 @@ class ReversXViewModel : ViewModel() {
     _uiState.update { it.copy(voiceTranscript = transcript) }
   }
 
-  fun onSendVoicePromptToChat(timestampLabel: String) {
+  fun onSendVoicePromptToChat(
+    timestampLabel: String,
+    aiReplyText: String = "What can I help with?",
+  ) {
     _uiState.update { state ->
       val trimmed = state.voiceTranscript.trim()
       if (trimmed.isEmpty()) {
@@ -118,32 +144,47 @@ class ReversXViewModel : ViewModel() {
           voiceAmplitude = 0f,
         )
       }
+      val userMessage = ChatMessage(text = trimmed, isFromUser = true)
+      val aiMessage = ChatMessage(text = aiReplyText, isFromUser = false)
+      val newPair = listOf(userMessage, aiMessage)
+
       if (state.isTemporaryChat) {
         return@update state.copy(
-          inputText = trimmed,
+          inputText = "",
           voiceTranscript = "",
           isVoiceModeActive = false,
           isVoiceListening = false,
           voiceAmplitude = 0f,
+          activeMessages = state.activeMessages + newPair,
         )
       }
-      val newChatId = UUID.randomUUID().toString()
-      val newItem =
-        ChatHistoryItem(
-          id = newChatId,
-          title = trimmed,
-          timestampLabel = timestampLabel,
-        )
-      val pinned = state.chatHistory.filter { it.isPinned }
-      val unpinned = state.chatHistory.filterNot { it.isPinned }
+
+      val targetChatId = state.activeChatId ?: UUID.randomUUID().toString()
+      val updatedHistory =
+        if (state.activeChatId == null) {
+          val newItem =
+            ChatHistoryItem(
+              id = targetChatId,
+              title = trimmed,
+              timestampLabel = timestampLabel,
+            )
+          val pinned = state.chatHistory.filter { it.isPinned }
+          val unpinned = state.chatHistory.filterNot { it.isPinned }
+          pinned + listOf(newItem) + unpinned
+        } else {
+          state.chatHistory
+        }
+      val updatedThread = state.conversations[targetChatId].orEmpty() + newPair
       state.copy(
         inputText = "",
         voiceTranscript = "",
         isVoiceModeActive = false,
         isVoiceListening = false,
         voiceAmplitude = 0f,
-        chatHistory = pinned + listOf(newItem) + unpinned,
-        activeChatId = newChatId,
+        chatHistory = updatedHistory,
+        conversations = state.conversations + (targetChatId to updatedThread),
+        activeMessages = updatedThread,
+        activeChatId = targetChatId,
       )
     }
   }
@@ -179,9 +220,10 @@ class ReversXViewModel : ViewModel() {
   }
 
   fun onSelectChat(chatId: String) {
-    _uiState.update {
-      it.copy(
+    _uiState.update { state ->
+      state.copy(
         activeChatId = chatId,
+        activeMessages = state.conversations[chatId].orEmpty(),
         isTemporaryChat = false,
       )
     }
@@ -189,9 +231,12 @@ class ReversXViewModel : ViewModel() {
 
   fun onDeleteChat(chatId: String) {
     _uiState.update { state ->
+      val isDeletingActive = state.activeChatId == chatId
       state.copy(
         chatHistory = state.chatHistory.filterNot { it.id == chatId },
-        activeChatId = if (state.activeChatId == chatId) null else state.activeChatId,
+        conversations = state.conversations - chatId,
+        activeChatId = if (isDeletingActive) null else state.activeChatId,
+        activeMessages = if (isDeletingActive) emptyList() else state.activeMessages,
       )
     }
   }
@@ -225,36 +270,87 @@ class ReversXViewModel : ViewModel() {
     _uiState.update {
       it.copy(
         inputText = "",
+        attachedItemLabel = null,
+        isAttachmentPhoto = false,
         activeChatId = null,
+        activeMessages = emptyList(),
         isVoiceModeActive = false,
         isVoiceListening = false,
       )
     }
   }
 
-  fun onSubmitInput(timestampLabel: String) {
+  fun onSetMessageFeedback(messageId: String, feedback: ChatFeedback) {
+    _uiState.update { state ->
+      val updatedActive =
+        state.activeMessages.map { msg ->
+          if (msg.id == messageId) msg.copy(feedback = feedback) else msg
+        }
+      val activeId = state.activeChatId
+      val updatedConversations =
+        if (activeId != null) {
+          state.conversations + (activeId to updatedActive)
+        } else {
+          state.conversations
+        }
+      state.copy(
+        activeMessages = updatedActive,
+        conversations = updatedConversations,
+      )
+    }
+  }
+
+  fun onSubmitInput(
+    timestampLabel: String,
+    aiReplyText: String = "What can I help with?",
+  ) {
     _uiState.update { state ->
       val trimmed = state.inputText.trim()
       if (trimmed.isEmpty()) {
         return@update state
       }
-      if (state.isTemporaryChat) {
-        return@update state.copy(inputText = "", attachedItemLabel = null)
-      }
-      val newChatId = UUID.randomUUID().toString()
-      val newItem =
-        ChatHistoryItem(
-          id = newChatId,
-          title = trimmed,
-          timestampLabel = timestampLabel,
+      val userMessage =
+        ChatMessage(
+          text = trimmed,
+          isFromUser = true,
+          attachmentLabel = state.attachedItemLabel,
         )
-      val pinned = state.chatHistory.filter { it.isPinned }
-      val unpinned = state.chatHistory.filterNot { it.isPinned }
+      val aiMessage = ChatMessage(text = aiReplyText, isFromUser = false)
+      val newPair = listOf(userMessage, aiMessage)
+
+      if (state.isTemporaryChat) {
+        return@update state.copy(
+          inputText = "",
+          attachedItemLabel = null,
+          isAttachmentPhoto = false,
+          activeMessages = state.activeMessages + newPair,
+        )
+      }
+
+      val targetChatId = state.activeChatId ?: UUID.randomUUID().toString()
+      val updatedHistory =
+        if (state.activeChatId == null) {
+          val newItem =
+            ChatHistoryItem(
+              id = targetChatId,
+              title = trimmed,
+              timestampLabel = timestampLabel,
+            )
+          val pinned = state.chatHistory.filter { it.isPinned }
+          val unpinned = state.chatHistory.filterNot { it.isPinned }
+          pinned + listOf(newItem) + unpinned
+        } else {
+          state.chatHistory
+        }
+      val updatedThread = state.conversations[targetChatId].orEmpty() + newPair
       state.copy(
         inputText = "",
         attachedItemLabel = null,
-        chatHistory = pinned + listOf(newItem) + unpinned,
-        activeChatId = newChatId,
+        isAttachmentPhoto = false,
+        chatHistory = updatedHistory,
+        conversations = state.conversations + (targetChatId to updatedThread),
+        activeMessages = updatedThread,
+        activeChatId = targetChatId,
       )
     }
   }
