@@ -91,7 +91,12 @@
     <string name="settings_general_haptics">Haptic feedback</string>
     <string name="settings_general_temp_default">Start in temporary chat</string>
     <string name="settings_appearance_amoled">AMOLED Pure Black</string>
-    <string name="settings_appearance_system_font">System default font</string>
+    <string name="settings_appearance_system_font">System default</string>
+    <string name="settings_appearance_font_title">Font</string>
+    <string name="settings_appearance_add_font">Add .ttf</string>
+    <string name="settings_appearance_cd_delete_font">Remove font</string>
+    <string name="settings_appearance_font_invalid">Please choose a valid .ttf or .otf font file.</string>
+    <string name="settings_appearance_font_failed">Could not load the selected font file.</string>
     <string name="byok_header_title">Bring Your Own Key</string>
     <string name="byok_header_subtitle">Use your own provider API key directly on this device.</string>
     <string name="byok_status_configured">Active</string>

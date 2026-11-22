@@ -269,30 +269,10 @@ internal fun SettingsScreen(
           }
 
           SettingsSubPage.APPEARANCE -> {
-            Surface(
-              shape = RoundedCornerShape(24.dp),
-              color = CardSurfaceColor,
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Column(modifier = Modifier.fillMaxWidth()) {
-                SettingsToggleRow(
-                  label = stringResource(R.string.settings_appearance_amoled),
-                  checked = amoledBlack,
-                  onCheckedChange = { amoledBlack = it },
-                )
-                HorizontalDivider(color = CardDividerColor, thickness = 0.8.dp)
-                Row(
-                  modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                ) {
-                  Text(
-                    text = stringResource(R.string.settings_appearance_system_font),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                    color = PopupTextPrimary,
-                  )
-                }
-              }
-            }
+            AppearanceSettingsContent(
+              amoledBlack = amoledBlack,
+              onAmoledBlackChange = { amoledBlack = it },
+            )
           }
         }
       }
