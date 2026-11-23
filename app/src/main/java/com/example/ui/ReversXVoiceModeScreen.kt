@@ -10,7 +10,6 @@ import android.speech.SpeechRecognizer
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -23,7 +22,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -43,8 +41,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -57,9 +59,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -74,6 +78,8 @@ import androidx.compose.ui.res.stringResource
 import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Regular
 import com.adamglin.phosphoricons.regular.ArrowUp
+import com.adamglin.phosphoricons.regular.CaretDown
+import com.adamglin.phosphoricons.regular.Check
 import com.adamglin.phosphoricons.regular.Microphone
 import com.adamglin.phosphoricons.regular.MicrophoneSlash
 import com.adamglin.phosphoricons.regular.Pause
@@ -90,7 +96,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.ui.theme.DrawerDivider
-import com.example.ui.theme.DrawerPlusBorder
 import com.example.ui.theme.DrawerSearchSurface
 import com.example.ui.theme.JarvisCyan
 import com.example.ui.theme.JarvisGlowDeep
@@ -100,8 +105,8 @@ import com.example.ui.theme.JarvisMutedSurface
 import com.example.ui.theme.PlusAccent
 import com.example.ui.theme.PlusIconAccent
 import com.example.ui.theme.PureBlack
+import com.example.ui.theme.SourceCodeProFontFamily
 import com.example.ui.theme.SurfaceElevated
-import com.example.ui.theme.TempActiveSurface
 import com.example.ui.theme.VoiceGradientEnd
 import com.example.ui.theme.VoiceGradientStart
 import java.util.Locale
@@ -110,6 +115,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 internal fun ReversXVoiceModeScreen(
@@ -277,90 +283,105 @@ internal fun ReversXVoiceModeScreen(
           .padding(horizontal = 20.dp, vertical = 14.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      VoiceHudTopBar(
-        isListening = uiState.isVoiceListening,
-        isMuted = uiState.isVoiceMuted,
-        isTemporaryChat = uiState.isTemporaryChat,
-      )
+      if (uiState.isTemporaryChat) {
+        VoiceHudTopBar()
+        Spacer(modifier = Modifier.height(14.dp))
+      }
 
-      Spacer(modifier = Modifier.height(14.dp))
-
-      VoiceStyleSwitcherBar(
+      VoiceStyleDropdownBar(
         selectedStyle = uiState.voiceVisualStyle,
         onSelectStyle = onSelectVisualStyle,
       )
 
       Spacer(modifier = Modifier.weight(0.55f))
 
+      val styleEntries = remember { VoiceVisualStyle.entries }
+      val pagerState =
+        rememberPagerState(
+          initialPage = uiState.voiceVisualStyle.ordinal,
+          pageCount = { styleEntries.size },
+        )
+
+      LaunchedEffect(uiState.voiceVisualStyle) {
+        val targetPage = uiState.voiceVisualStyle.ordinal
+        if (pagerState.currentPage != targetPage) {
+          pagerState.animateScrollToPage(targetPage)
+        }
+      }
+
+      LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+          .distinctUntilChanged()
+          .collect { page ->
+            val swipedStyle = styleEntries.getOrNull(page) ?: return@collect
+            if (swipedStyle != uiState.voiceVisualStyle) {
+              onSelectVisualStyle(swipedStyle)
+            }
+          }
+      }
+
       BoxWithConstraints(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
       ) {
         val coreSize = minOf(maxWidth * 0.78f, 300.dp)
+        val toggleListenClick = {
+          if (!hasMicPermission) {
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+          } else if (uiState.isVoiceMuted) {
+            onToggleMute()
+            userRequestedListen = true
+          } else {
+            userRequestedListen = !userRequestedListen
+          }
+        }
         val orbModifier =
           Modifier.size(coreSize)
             .clip(CircleShape)
-            .clickable(
-              role = Role.Button,
-              onClick = {
-                if (!hasMicPermission) {
-                  permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                } else if (uiState.isVoiceMuted) {
-                  onToggleMute()
-                  userRequestedListen = true
-                } else {
-                  userRequestedListen = !userRequestedListen
-                }
-              },
-            )
+            .clickable(role = Role.Button, onClick = toggleListenClick)
             .testTag("jarvis_core_orb")
 
-        AnimatedContent(
-          targetState = uiState.voiceVisualStyle,
-          transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(260)) },
-          label = "voice_style_switch",
-        ) { style ->
-          when (style) {
-            VoiceVisualStyle.AURORA ->
-              FluidAuroraOrb(
-                isListening = uiState.isVoiceListening,
-                isMuted = uiState.isVoiceMuted,
-                audioLevel = uiState.voiceAmplitude,
-                modifier = orbModifier,
-              )
+        HorizontalPager(
+          state = pagerState,
+          modifier =
+            Modifier.fillMaxWidth()
+              .height(coreSize)
+              .testTag("voice_effect_pager"),
+        ) { page ->
+          Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+          ) {
+            when (styleEntries[page]) {
+              VoiceVisualStyle.AURORA ->
+                FluidAuroraOrb(
+                  isListening = uiState.isVoiceListening,
+                  isMuted = uiState.isVoiceMuted,
+                  audioLevel = uiState.voiceAmplitude,
+                  modifier = orbModifier,
+                )
 
-            VoiceVisualStyle.JARVIS ->
-              JarvisNeuralCore(
-                isListening = uiState.isVoiceListening,
-                isMuted = uiState.isVoiceMuted,
-                audioLevel = uiState.voiceAmplitude,
-                modifier = orbModifier,
-              )
+              VoiceVisualStyle.JARVIS ->
+                JarvisNeuralCore(
+                  isListening = uiState.isVoiceListening,
+                  isMuted = uiState.isVoiceMuted,
+                  audioLevel = uiState.voiceAmplitude,
+                  modifier = orbModifier,
+                )
 
-            VoiceVisualStyle.EQUALIZER ->
-              SymmetricFrequencyEqualizer(
-                isListening = uiState.isVoiceListening,
-                isMuted = uiState.isVoiceMuted,
-                audioLevel = uiState.voiceAmplitude,
-                modifier =
-                  Modifier.fillMaxWidth()
-                    .height(coreSize)
-                    .clip(RoundedCornerShape(32.dp))
-                    .clickable(
-                      role = Role.Button,
-                      onClick = {
-                        if (!hasMicPermission) {
-                          permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        } else if (uiState.isVoiceMuted) {
-                          onToggleMute()
-                          userRequestedListen = true
-                        } else {
-                          userRequestedListen = !userRequestedListen
-                        }
-                      },
-                    )
-                    .testTag("equalizer_visualizer"),
-              )
+              VoiceVisualStyle.EQUALIZER ->
+                SymmetricFrequencyEqualizer(
+                  isListening = uiState.isVoiceListening,
+                  isMuted = uiState.isVoiceMuted,
+                  audioLevel = uiState.voiceAmplitude,
+                  modifier =
+                    Modifier.fillMaxWidth()
+                      .height(coreSize)
+                      .clip(RoundedCornerShape(32.dp))
+                      .clickable(role = Role.Button, onClick = toggleListenClick)
+                      .testTag("equalizer_visualizer"),
+                )
+            }
           }
         }
       }
@@ -369,18 +390,18 @@ internal fun ReversXVoiceModeScreen(
 
       Surface(
         shape = CircleShape,
-        color = if (uiState.isVoiceMuted) JarvisMutedSurface else TempActiveSurface.copy(alpha = 0.7f),
+        color = if (uiState.isVoiceMuted) JarvisMutedSurface else Color(0xFF16161B),
         border =
           BorderStroke(
             0.5.dp,
             if (uiState.isVoiceMuted) JarvisMutedRed.copy(alpha = 0.45f)
-            else JarvisCyan.copy(alpha = 0.35f),
+            else Color.White.copy(alpha = 0.24f),
           ),
       ) {
         Text(
           text = statusLabel,
           style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
-          color = if (uiState.isVoiceMuted) JarvisMutedRed else JarvisCyan,
+          color = if (uiState.isVoiceMuted) JarvisMutedRed else Color.White,
           modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
         )
       }
@@ -394,12 +415,14 @@ internal fun ReversXVoiceModeScreen(
           },
         style =
           MaterialTheme.typography.titleMedium.copy(
-            fontSize = 19.sp,
+            fontFamily = SourceCodeProFontFamily,
+            fontSize = 18.sp,
             fontWeight = if (uiState.voiceTranscript.isBlank()) FontWeight.Normal else FontWeight.Medium,
+            letterSpacing = (-0.3).sp,
           ),
         color =
-          if (uiState.voiceTranscript.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
-          else MaterialTheme.colorScheme.onBackground,
+          if (uiState.voiceTranscript.isBlank()) Color.White.copy(alpha = 0.85f)
+          else Color.White,
         textAlign = TextAlign.Center,
         maxLines = 3,
         overflow = TextOverflow.Ellipsis,
@@ -415,8 +438,8 @@ internal fun ReversXVoiceModeScreen(
       ) {
         Surface(
           shape = CircleShape,
-          color = TempActiveSurface,
-          border = BorderStroke(0.5.dp, PlusIconAccent.copy(alpha = 0.55f)),
+          color = Color(0xFF1C1C22),
+          border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.28f)),
           modifier =
             Modifier.padding(bottom = 20.dp)
               .minimumInteractiveComponentSize()
@@ -432,12 +455,12 @@ internal fun ReversXVoiceModeScreen(
             Text(
               text = stringResource(R.string.voice_use_prompt),
               style = MaterialTheme.typography.labelLarge,
-              color = PlusAccent,
+              color = Color.White,
             )
             Icon(
               imageVector = PhosphorIcons.Regular.ArrowUp,
               contentDescription = null,
-              tint = PlusAccent,
+              tint = Color.White,
               modifier = Modifier.size(16.dp),
             )
           }
@@ -471,128 +494,122 @@ internal fun ReversXVoiceModeScreen(
 }
 
 @Composable
-private fun VoiceHudTopBar(
-  isListening: Boolean,
-  isMuted: Boolean,
-  isTemporaryChat: Boolean,
-) {
+private fun VoiceHudTopBar() {
   Row(
     modifier = Modifier.fillMaxWidth(),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceBetween,
+    horizontalArrangement = Arrangement.End,
   ) {
     Surface(
       shape = CircleShape,
-      color = DrawerSearchSurface.copy(alpha = 0.85f),
-      border = BorderStroke(0.5.dp, DrawerDivider),
+      color = Color(0xFF1C1C22),
+      border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.25f)),
     ) {
-      Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        Box(
-          modifier =
-            Modifier.size(8.dp)
-              .clip(CircleShape)
-              .background(
-                when {
-                  isMuted -> JarvisMutedRed
-                  isListening -> JarvisCyan
-                  else -> PlusIconAccent
-                },
-              ),
-        )
-        Text(
-          text = stringResource(R.string.voice_hud_brand),
-          style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
-          color = MaterialTheme.colorScheme.onBackground,
-        )
-      }
-    }
-
-    if (isTemporaryChat) {
-      Surface(
-        shape = CircleShape,
-        color = TempActiveSurface,
-        border = BorderStroke(0.5.dp, DrawerPlusBorder),
-      ) {
-        Text(
-          text = stringResource(R.string.temp_chat_active),
-          style = MaterialTheme.typography.labelMedium,
-          color = PlusAccent,
-          modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-      }
+      Text(
+        text = stringResource(R.string.temp_chat_active),
+        style = MaterialTheme.typography.labelMedium,
+        color = Color.White,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+      )
     }
   }
 }
 
 @Composable
-private fun VoiceStyleSwitcherBar(
+private fun VoiceStyleDropdownBar(
   selectedStyle: VoiceVisualStyle,
   onSelectStyle: (VoiceVisualStyle) -> Unit,
 ) {
-  Surface(
-    shape = CircleShape,
-    color = DrawerSearchSurface.copy(alpha = 0.9f),
-    border = BorderStroke(0.5.dp, DrawerDivider),
-  ) {
-    Row(
-      modifier = Modifier.padding(3.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(2.dp),
+  var isExpanded by remember { mutableStateOf(false) }
+  val caretRotation by
+    animateFloatAsState(
+      targetValue = if (isExpanded) 180f else 0f,
+      label = "voice_style_caret",
+    )
+
+  Box(contentAlignment = Alignment.Center) {
+    Surface(
+      shape = CircleShape,
+      color = DrawerSearchSurface.copy(alpha = 0.9f),
+      border = BorderStroke(0.5.dp, DrawerDivider),
+      modifier =
+        Modifier.minimumInteractiveComponentSize()
+          .clip(CircleShape)
+          .clickable(role = Role.DropdownList) { isExpanded = !isExpanded }
+          .testTag("voice_style_dropdown_trigger"),
     ) {
-      VoiceStyleChip(
-        label = stringResource(R.string.voice_style_aurora),
-        selected = selectedStyle == VoiceVisualStyle.AURORA,
-        onClick = { onSelectStyle(VoiceVisualStyle.AURORA) },
-        testTag = "voice_style_aurora_chip",
-      )
-      VoiceStyleChip(
-        label = stringResource(R.string.voice_style_jarvis),
-        selected = selectedStyle == VoiceVisualStyle.JARVIS,
-        onClick = { onSelectStyle(VoiceVisualStyle.JARVIS) },
-        testTag = "voice_style_jarvis_chip",
-      )
-      VoiceStyleChip(
-        label = stringResource(R.string.voice_style_equalizer),
-        selected = selectedStyle == VoiceVisualStyle.EQUALIZER,
-        onClick = { onSelectStyle(VoiceVisualStyle.EQUALIZER) },
-        testTag = "voice_style_equalizer_chip",
-      )
+      Row(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Text(
+          text = voiceStyleLabel(selectedStyle),
+          style =
+            MaterialTheme.typography.labelLarge.copy(
+              fontWeight = FontWeight.Medium,
+            ),
+          color = Color.White,
+        )
+        Icon(
+          imageVector = PhosphorIcons.Regular.CaretDown,
+          contentDescription = null,
+          tint = Color.White,
+          modifier = Modifier.size(14.dp).rotate(caretRotation),
+        )
+      }
+    }
+
+    DropdownMenu(
+      expanded = isExpanded,
+      onDismissRequest = { isExpanded = false },
+      shape = RoundedCornerShape(18.dp),
+      containerColor = Color(0xFF121316),
+      border = BorderStroke(0.8.dp, Color(0xFF26272C)),
+      modifier = Modifier.testTag("voice_style_dropdown_menu"),
+    ) {
+      VoiceVisualStyle.entries.forEach { style ->
+        val selected = style == selectedStyle
+        DropdownMenuItem(
+          text = {
+            Text(
+              text = voiceStyleLabel(style),
+              style =
+                MaterialTheme.typography.bodyMedium.copy(
+                  fontSize = 14.5.sp,
+                  fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                ),
+              color = if (selected) Color.White else Color(0xFFC2C3C8),
+            )
+          },
+          trailingIcon = {
+            if (selected) {
+              Icon(
+                imageVector = PhosphorIcons.Regular.Check,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(16.dp),
+              )
+            }
+          },
+          onClick = {
+            isExpanded = false
+            onSelectStyle(style)
+          },
+          modifier = Modifier.testTag("voice_style_${style.name.lowercase()}_option"),
+        )
+      }
     }
   }
 }
 
 @Composable
-private fun VoiceStyleChip(
-  label: String,
-  selected: Boolean,
-  onClick: () -> Unit,
-  testTag: String,
-) {
-  Surface(
-    shape = CircleShape,
-    color = if (selected) TempActiveSurface else Color.Transparent,
-    border = if (selected) BorderStroke(0.5.dp, DrawerPlusBorder) else null,
-    modifier =
-      Modifier.minimumInteractiveComponentSize()
-        .clip(CircleShape)
-        .clickable(role = Role.Button, onClick = onClick)
-        .testTag(testTag),
-  ) {
-    Text(
-      text = label,
-      style =
-        MaterialTheme.typography.labelMedium.copy(
-          fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        ),
-      color = if (selected) PlusAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-    )
+private fun voiceStyleLabel(style: VoiceVisualStyle): String =
+  when (style) {
+    VoiceVisualStyle.AURORA -> stringResource(R.string.voice_style_aurora)
+    VoiceVisualStyle.JARVIS -> stringResource(R.string.voice_style_jarvis)
+    VoiceVisualStyle.EQUALIZER -> stringResource(R.string.voice_style_equalizer)
   }
-}
 
 @Composable
 private fun FluidAuroraOrb(
