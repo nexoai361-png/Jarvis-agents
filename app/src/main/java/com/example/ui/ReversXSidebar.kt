@@ -533,7 +533,7 @@ private fun SidebarRecentRow(
       expanded = isContextMenuOpen,
       onDismissRequest = { isContextMenuOpen = false },
       shape = RoundedCornerShape(16.dp),
-      containerColor = Color(0xFF1A1A20),
+      containerColor = SidebarBackground,
       border = BorderStroke(0.5.dp, Color(0xFF2D2D36)),
       modifier = Modifier.testTag("chat_hold_dropdown_${item.id}"),
     ) {
@@ -617,7 +617,7 @@ private fun DeleteChatConfirmDialog(
 ) {
   AlertDialog(
     onDismissRequest = onDismiss,
-    containerColor = Color(0xFF161618),
+    containerColor = SidebarBackground,
     titleContentColor = Color.White,
     textContentColor = Color(0xFFA0A0AB),
     shape = RoundedCornerShape(24.dp),
@@ -695,7 +695,7 @@ private fun RenameChatDialog(
   ) {
     Surface(
       shape = RoundedCornerShape(24.dp),
-      color = Color(0xFF141416),
+      color = SidebarBackground,
       modifier =
         Modifier.fillMaxWidth()
           .padding(horizontal = 20.dp)

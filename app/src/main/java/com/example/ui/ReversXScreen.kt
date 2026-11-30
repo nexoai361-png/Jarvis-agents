@@ -106,6 +106,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
 import com.example.ui.theme.PlusAccent
 import com.example.ui.theme.PlusIconAccent
+import com.example.ui.theme.SidebarBackground
 import com.example.ui.theme.SourceCodeProFontFamily
 import com.example.ui.theme.TempActiveSurface
 import com.example.ui.theme.VoiceGradientEnd
@@ -348,7 +349,7 @@ fun ReversXScreen(
     BackHandler { viewModel.onSetPlusSheetVisible(false) }
     ModalBottomSheet(
       onDismissRequest = { viewModel.onSetPlusSheetVisible(false) },
-      containerColor = MaterialTheme.colorScheme.surface,
+      containerColor = SidebarBackground,
       contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
       Column(
@@ -691,7 +692,7 @@ private fun ComposerPlusBottomSheet(
     sheetState = sheetState,
     sheetMaxWidth = Dp.Unspecified,
     shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-    containerColor = Color(0xFF151519),
+    containerColor = SidebarBackground,
     contentColor = MaterialTheme.colorScheme.onBackground,
     scrimColor = Color.Black.copy(alpha = 0.62f),
     dragHandle = {

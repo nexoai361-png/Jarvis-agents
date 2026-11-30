@@ -63,6 +63,7 @@ import com.adamglin.phosphoricons.regular.Pencil
 import com.adamglin.phosphoricons.regular.SlidersHorizontal
 import com.adamglin.phosphoricons.regular.X
 import com.example.R
+import com.example.ui.theme.SidebarBackground
 
 private enum class SettingsSubPage {
   MAIN,
@@ -71,7 +72,7 @@ private enum class SettingsSubPage {
   APPEARANCE,
 }
 
-private val PopupContainerColor = Color(0xFF1E1F23)
+private val PopupContainerColor = SidebarBackground
 private val CardSurfaceColor = Color(0xFF121316)
 private val AvatarGreenColor = Color(0xFF3E7B27)
 private val BadgeCircleColor = Color(0xFF28292E)
