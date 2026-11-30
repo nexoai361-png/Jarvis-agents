@@ -91,7 +91,7 @@ import com.example.R
 import com.example.ui.theme.DrawerActiveItem
 import com.example.ui.theme.DrawerSearchSurface
 import com.example.ui.theme.PlusIconAccent
-import com.example.ui.theme.PureBlack
+import com.example.ui.theme.SidebarBackground
 import com.example.ui.theme.SidebarChatBlue
 import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.SurfaceOutline
@@ -133,7 +133,7 @@ internal fun ReversXDrawerContent(
     }
 
   ModalDrawerSheet(
-    drawerContainerColor = PureBlack,
+    drawerContainerColor = SidebarBackground,
     drawerContentColor = MaterialTheme.colorScheme.onBackground,
     modifier = Modifier.width(320.dp),
   ) {
@@ -141,7 +141,7 @@ internal fun ReversXDrawerContent(
       modifier =
         Modifier.fillMaxHeight()
           .fillMaxWidth()
-          .background(PureBlack)
+          .background(SidebarBackground)
           .statusBarsPadding()
           .navigationBarsPadding(),
     ) {
