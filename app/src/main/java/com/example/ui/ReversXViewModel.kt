@@ -53,6 +53,7 @@ data class ReversXUiState(
   val conversations: Map<String, List<ChatMessage>> = emptyMap(),
   val activeMessages: List<ChatMessage> = emptyList(),
   val activeChatId: String? = null,
+  val editingMessageId: String? = null,
 )
 
 class ReversXViewModel : ViewModel() {
@@ -74,6 +75,7 @@ class ReversXViewModel : ViewModel() {
         isTemporaryChat = nextTemp,
         activeChatId = null,
         activeMessages = emptyList(),
+        editingMessageId = null,
       )
     }
   }
@@ -225,6 +227,7 @@ class ReversXViewModel : ViewModel() {
         activeChatId = chatId,
         activeMessages = state.conversations[chatId].orEmpty(),
         isTemporaryChat = false,
+        editingMessageId = null,
       )
     }
   }
@@ -237,6 +240,7 @@ class ReversXViewModel : ViewModel() {
         conversations = state.conversations - chatId,
         activeChatId = if (isDeletingActive) null else state.activeChatId,
         activeMessages = if (isDeletingActive) emptyList() else state.activeMessages,
+        editingMessageId = if (isDeletingActive) null else state.editingMessageId,
       )
     }
   }
@@ -274,8 +278,28 @@ class ReversXViewModel : ViewModel() {
         isAttachmentPhoto = false,
         activeChatId = null,
         activeMessages = emptyList(),
+        editingMessageId = null,
         isVoiceModeActive = false,
         isVoiceListening = false,
+      )
+    }
+  }
+
+  fun onStartEditMessage(message: ChatMessage) {
+    if (!message.isFromUser) return
+    _uiState.update {
+      it.copy(
+        inputText = message.text,
+        editingMessageId = message.id,
+      )
+    }
+  }
+
+  fun onCancelEditMessage() {
+    _uiState.update {
+      it.copy(
+        inputText = "",
+        editingMessageId = null,
       )
     }
   }
@@ -308,6 +332,36 @@ class ReversXViewModel : ViewModel() {
       val trimmed = state.inputText.trim()
       if (trimmed.isEmpty()) {
         return@update state
+      }
+      val editingId = state.editingMessageId
+      if (editingId != null && state.activeMessages.any { it.id == editingId && it.isFromUser }) {
+        val updatedActive =
+          state.activeMessages.map { msg ->
+            if (msg.id == editingId) msg.copy(text = trimmed) else msg
+          }
+        val activeId = state.activeChatId
+        val firstUserId = updatedActive.firstOrNull { it.isFromUser }?.id
+        val updatedHistory =
+          if (activeId != null && firstUserId == editingId) {
+            state.chatHistory.map { item ->
+              if (item.id == activeId) item.copy(title = trimmed) else item
+            }
+          } else {
+            state.chatHistory
+          }
+        val updatedConversations =
+          if (activeId != null) {
+            state.conversations + (activeId to updatedActive)
+          } else {
+            state.conversations
+          }
+        return@update state.copy(
+          inputText = "",
+          editingMessageId = null,
+          chatHistory = updatedHistory,
+          conversations = updatedConversations,
+          activeMessages = updatedActive,
+        )
       }
       val userMessage =
         ChatMessage(

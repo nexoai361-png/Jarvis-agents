@@ -4,7 +4,9 @@ import android.content.Intent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,11 +39,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -73,6 +80,8 @@ private val MoreMenuBorder = Color(0xFF26272C)
 @Composable
 internal fun ChatMessageList(
   messages: List<ChatMessage>,
+  heldMessageId: String?,
+  onHoldUserMessage: (ChatMessage, LayoutCoordinates) -> Unit,
   onSetFeedback: (messageId: String, feedback: ChatFeedback) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -145,7 +154,11 @@ internal fun ChatMessageList(
       key = { it.id },
     ) { message ->
       if (message.isFromUser) {
-        UserMessageBubbleRow(message = message)
+        UserMessageBubbleRow(
+          message = message,
+          isHeld = heldMessageId == message.id,
+          onLongPress = { coords -> onHoldUserMessage(message, coords) },
+        )
         Spacer(modifier = Modifier.height(20.dp))
       } else {
         AiResponseBlock(
@@ -193,38 +206,69 @@ internal fun ChatMessageList(
   }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun UserMessageBubbleRow(message: ChatMessage) {
+private fun UserMessageBubbleRow(
+  message: ChatMessage,
+  isHeld: Boolean,
+  onLongPress: (LayoutCoordinates) -> Unit,
+) {
+  val haptics = LocalHapticFeedback.current
+  var bubbleCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
   Row(
     modifier = Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.End,
   ) {
-    Surface(
-      shape = RoundedCornerShape(22.dp),
-      color = UserBubbleColor,
-      modifier = Modifier.widthIn(max = 310.dp).testTag("chat_user_message_bubble"),
-    ) {
-      Column(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-      ) {
-        if (!message.attachmentLabel.isNullOrBlank()) {
-          Text(
-            text = message.attachmentLabel,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
-            color = ActionIconMuted,
+    UserMessageBubbleSurface(
+      message = message,
+      modifier =
+        Modifier.widthIn(max = 310.dp)
+          .alpha(if (isHeld) 0f else 1f)
+          .onGloballyPositioned { bubbleCoords = it }
+          .clip(RoundedCornerShape(22.dp))
+          .combinedClickable(
+            onClick = {},
+            onLongClick = {
+              haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+              bubbleCoords?.takeIf { it.isAttached }?.let(onLongPress)
+            },
           )
-        }
+          .testTag("chat_user_message_bubble"),
+    )
+  }
+}
+
+@Composable
+internal fun UserMessageBubbleSurface(
+  message: ChatMessage,
+  modifier: Modifier = Modifier,
+) {
+  Surface(
+    shape = RoundedCornerShape(22.dp),
+    color = UserBubbleColor,
+    modifier = modifier,
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+      if (!message.attachmentLabel.isNullOrBlank()) {
         Text(
-          text = message.text,
-          style =
-            MaterialTheme.typography.bodyLarge.copy(
-              fontSize = 15.5.sp,
-              lineHeight = 22.sp,
-            ),
-          color = ChatTextColor,
+          text = message.attachmentLabel,
+          style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+          color = ActionIconMuted,
         )
       }
+      Text(
+        text = message.text,
+        style =
+          MaterialTheme.typography.bodyLarge.copy(
+            fontSize = 15.5.sp,
+            lineHeight = 22.sp,
+          ),
+        color = ChatTextColor,
+      )
     }
   }
 }

@@ -8,8 +8,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -20,6 +23,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +36,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -42,10 +47,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -60,10 +66,13 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
@@ -76,14 +85,23 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Regular
 import com.adamglin.phosphoricons.regular.ArrowUp
+import com.adamglin.phosphoricons.regular.Copy
 import com.adamglin.phosphoricons.regular.FileText
 import com.adamglin.phosphoricons.regular.Globe
 import com.adamglin.phosphoricons.regular.Image
@@ -101,12 +119,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
 import com.example.ui.theme.PlusAccent
 import com.example.ui.theme.PlusIconAccent
-import com.example.ui.theme.SidebarBackground
 import com.example.ui.theme.SourceCodeProFontFamily
 import com.example.ui.theme.TempActiveSurface
 import com.example.ui.theme.VoiceGradientEnd
@@ -153,8 +171,26 @@ fun ReversXScreen(
   val writePromptPrefix = stringResource(R.string.prompt_prefix_write)
   val searchPromptPrefix = stringResource(R.string.prompt_prefix_search)
 
+  var heldUserMessage by remember { mutableStateOf<HeldUserMessageState?>(null) }
+  var overlayRootCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+  val clipboardManager = LocalClipboardManager.current
+
+  val backdropBlurRadius by
+    animateDpAsState(
+      targetValue = if (heldUserMessage != null) 6.dp else 0.dp,
+      animationSpec = tween(durationMillis = 180),
+      label = "held_message_blur",
+    )
+  val backdropScrimAlpha by
+    animateFloatAsState(
+      targetValue = if (heldUserMessage != null) 0.28f else 0f,
+      animationSpec = tween(durationMillis = 180),
+      label = "held_message_scrim",
+    )
+
   ModalNavigationDrawer(
     drawerState = drawerState,
+    gesturesEnabled = heldUserMessage == null,
     drawerContent = {
       ReversXDrawerContent(
         uiState = uiState,
@@ -183,12 +219,15 @@ fun ReversXScreen(
   ) {
     Box(
       modifier =
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        Modifier.fillMaxSize()
+          .background(MaterialTheme.colorScheme.background)
+          .onGloballyPositioned { overlayRootCoords = it },
       contentAlignment = Alignment.TopCenter,
     ) {
       Column(
         modifier =
           Modifier.fillMaxSize()
+            .then(if (backdropBlurRadius > 0.dp) Modifier.blur(backdropBlurRadius) else Modifier)
             .widthIn(max = 600.dp)
             .statusBarsPadding()
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
@@ -206,6 +245,19 @@ fun ReversXScreen(
           if (uiState.activeMessages.isNotEmpty()) {
             ChatMessageList(
               messages = uiState.activeMessages,
+              heldMessageId = heldUserMessage?.message?.id,
+              onHoldUserMessage = { message, bubbleCoords ->
+                val root = overlayRootCoords
+                if (root != null && root.isAttached && bubbleCoords.isAttached) {
+                  val offsetInRoot = root.localPositionOf(bubbleCoords, Offset.Zero)
+                  heldUserMessage =
+                    HeldUserMessageState(
+                      message = message,
+                      offsetInRoot = offsetInRoot,
+                      size = bubbleCoords.size,
+                    )
+                }
+              },
               onSetFeedback = viewModel::onSetMessageFeedback,
               modifier = Modifier.fillMaxSize(),
             )
@@ -242,6 +294,14 @@ fun ReversXScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         AnimatedVisibility(
+          visible = uiState.editingMessageId != null,
+          enter = fadeIn(),
+          exit = fadeOut(),
+        ) {
+          EditingMessageChip(onCancel = viewModel::onCancelEditMessage)
+        }
+
+        AnimatedVisibility(
           visible = uiState.attachedItemLabel != null,
           enter = fadeIn(),
           exit = fadeOut(),
@@ -276,6 +336,44 @@ fun ReversXScreen(
               viewModel.onOpenVoiceMode()
             }
           },
+        )
+      }
+
+      if (heldUserMessage != null || backdropScrimAlpha > 0f) {
+        Box(
+          modifier =
+            Modifier.fillMaxSize()
+              .background(Color.Black.copy(alpha = backdropScrimAlpha))
+              .then(
+                if (heldUserMessage != null) {
+                  Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = { heldUserMessage = null },
+                  )
+                } else {
+                  Modifier
+                },
+              )
+              .testTag("user_message_hold_scrim"),
+        )
+      }
+
+      heldUserMessage?.let { held ->
+        BackHandler { heldUserMessage = null }
+        HeldUserMessageOverlay(
+          held = held,
+          onCopyClick = {
+            clipboardManager.setText(AnnotatedString(held.message.text))
+            heldUserMessage = null
+          },
+          onEditClick = {
+            val targetMessage = held.message
+            heldUserMessage = null
+            viewModel.onStartEditMessage(targetMessage)
+            inputFocusRequester.requestFocus()
+          },
+          onDismiss = { heldUserMessage = null },
         )
       }
     }
@@ -349,7 +447,7 @@ fun ReversXScreen(
     BackHandler { viewModel.onSetPlusSheetVisible(false) }
     ModalBottomSheet(
       onDismissRequest = { viewModel.onSetPlusSheetVisible(false) },
-      containerColor = SidebarBackground,
+      containerColor = MaterialTheme.colorScheme.surface,
       contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
       Column(
@@ -558,17 +656,18 @@ private fun ComposerBar(
     )
 
   Surface(
-    shape = RoundedCornerShape(50),
+    shape = RoundedCornerShape(24.dp),
     color = Color(0xFF141417),
     border = BorderStroke(0.5.dp, Color(0xFF26262C)),
     modifier =
       Modifier.fillMaxWidth()
         .padding(horizontal = 14.dp)
-        .padding(bottom = 12.dp),
+        .padding(bottom = 12.dp)
+        .animateContentSize(animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f)),
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 5.dp, top = 4.dp, bottom = 4.dp),
-      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
+      verticalAlignment = Alignment.Bottom,
     ) {
       Box(
         contentAlignment = Alignment.Center,
@@ -593,28 +692,23 @@ private fun ComposerBar(
       Spacer(modifier = Modifier.width(4.dp))
 
       Box(
-        modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+        modifier = Modifier.weight(1f).padding(vertical = 6.dp),
         contentAlignment = Alignment.CenterStart,
       ) {
         BasicTextField(
           value = query,
           onValueChange = onQueryChange,
-          singleLine = true,
+          singleLine = false,
+          minLines = 1,
+          maxLines = 6,
           textStyle =
             MaterialTheme.typography.bodyLarge.copy(
               color = MaterialTheme.colorScheme.onBackground,
               fontSize = 15.sp,
+              lineHeight = 21.sp,
             ),
           cursorBrush = SolidColor(PlusIconAccent),
-          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-          keyboardActions =
-            KeyboardActions(
-              onSend = {
-                if (query.isNotBlank()) {
-                  onPrimaryActionClick()
-                }
-              },
-            ),
+          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
           modifier =
             Modifier.fillMaxWidth()
               .focusRequester(focusRequester)
@@ -622,52 +716,194 @@ private fun ComposerBar(
         )
       }
 
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.height(34.dp),
+      ) {
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier =
+            Modifier.size(34.dp)
+              .clip(CircleShape)
+              .clickable(role = Role.Button, onClick = onMicClick)
+              .semantics {
+                contentDescription = micDesc
+              }
+              .testTag("mic_button"),
+        ) {
+          Icon(
+            imageVector = PhosphorIcons.Regular.Microphone,
+            contentDescription = null,
+            tint = if (isVoiceActive) PlusIconAccent else MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(18.dp),
+          )
+        }
+
+        Spacer(modifier = Modifier.width(4.dp))
+
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier =
+            Modifier.size(32.dp)
+              .clip(CircleShape)
+              .background(
+                brush = Brush.linearGradient(listOf(VoiceGradientStart, VoiceGradientEnd)),
+              )
+              .clickable(role = Role.Button, onClick = onPrimaryActionClick)
+              .semantics {
+                contentDescription = if (query.isNotBlank()) sendDesc else voiceModeDesc
+              }
+              .testTag("voice_or_send_button"),
+        ) {
+          if (query.isNotBlank()) {
+            Icon(
+              imageVector = PhosphorIcons.Regular.ArrowUp,
+              contentDescription = null,
+              tint = Color.White,
+              modifier = Modifier.size(16.dp),
+            )
+          } else {
+            WaveformIcon(
+              color = Color.White,
+              modifier = Modifier.size(15.dp),
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+private data class HeldUserMessageState(
+  val message: ChatMessage,
+  val offsetInRoot: Offset,
+  val size: IntSize,
+)
+
+@Composable
+private fun HeldUserMessageOverlay(
+  held: HeldUserMessageState,
+  onCopyClick: () -> Unit,
+  onEditClick: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val density = LocalDensity.current
+  val bubbleWidthDp = with(density) { held.size.width.toDp() }
+  val bubbleHeightDp = with(density) { held.size.height.toDp() }
+
+  Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+      modifier =
+        Modifier.offset {
+          IntOffset(
+            x = held.offsetInRoot.x.roundToInt(),
+            y = held.offsetInRoot.y.roundToInt(),
+          )
+        },
+    ) {
+      UserMessageBubbleSurface(
+        message = held.message,
+        modifier = Modifier.width(bubbleWidthDp).testTag("held_user_message_bubble"),
+      )
+
       Box(
-        contentAlignment = Alignment.Center,
         modifier =
-          Modifier.size(34.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onMicClick)
-            .semantics {
-              contentDescription = micDesc
-            }
-            .testTag("mic_button"),
+          Modifier.align(Alignment.TopEnd)
+            .width(0.dp)
+            .height(bubbleHeightDp),
+      ) {
+        DropdownMenu(
+          expanded = true,
+          onDismissRequest = onDismiss,
+          offset = DpOffset(0.dp, 8.dp),
+          shape = RoundedCornerShape(16.dp),
+          containerColor = Color(0xFF1B1B1B),
+          border = BorderStroke(0.5.dp, Color(0xFF2D2D36)),
+          modifier = Modifier.testTag("user_message_hold_dropdown"),
+        ) {
+          DropdownMenuItem(
+            text = {
+              Text(
+                text = stringResource(R.string.chat_action_copy),
+                color = MaterialTheme.colorScheme.onBackground,
+              )
+            },
+            leadingIcon = {
+              Icon(
+                imageVector = PhosphorIcons.Regular.Copy,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(18.dp),
+              )
+            },
+            onClick = onCopyClick,
+            modifier = Modifier.testTag("user_message_action_copy"),
+          )
+          DropdownMenuItem(
+            text = {
+              Text(
+                text = stringResource(R.string.chat_action_edit),
+                color = MaterialTheme.colorScheme.onBackground,
+              )
+            },
+            leadingIcon = {
+              Icon(
+                imageVector = PhosphorIcons.Regular.Pencil,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(18.dp),
+              )
+            },
+            onClick = onEditClick,
+            modifier = Modifier.testTag("user_message_action_edit"),
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun EditingMessageChip(onCancel: () -> Unit) {
+  val cancelDesc = stringResource(R.string.cd_cancel_edit)
+  Row(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+  ) {
+    Surface(
+      shape = RoundedCornerShape(50),
+      color = Color(0xFF1A1A20),
+      border = BorderStroke(0.5.dp, Color(0xFF2D2D36)),
+    ) {
+      Row(
+        modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
       ) {
         Icon(
-          imageVector = PhosphorIcons.Regular.Microphone,
+          imageVector = PhosphorIcons.Regular.Pencil,
           contentDescription = null,
-          tint = if (isVoiceActive) PlusIconAccent else MaterialTheme.colorScheme.onBackground,
-          modifier = Modifier.size(18.dp),
+          tint = PlusIconAccent,
+          modifier = Modifier.size(13.dp),
         )
-      }
-
-      Spacer(modifier = Modifier.width(4.dp))
-
-      Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-          Modifier.size(32.dp)
-            .clip(CircleShape)
-            .background(
-              brush = Brush.linearGradient(listOf(VoiceGradientStart, VoiceGradientEnd)),
-            )
-            .clickable(role = Role.Button, onClick = onPrimaryActionClick)
-            .semantics {
-              contentDescription = if (query.isNotBlank()) sendDesc else voiceModeDesc
-            }
-            .testTag("voice_or_send_button"),
-      ) {
-        if (query.isNotBlank()) {
+        Text(
+          text = stringResource(R.string.chat_editing_label),
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onBackground,
+        )
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier =
+            Modifier.size(20.dp)
+              .clip(CircleShape)
+              .clickable(role = Role.Button, onClick = onCancel)
+              .semantics { contentDescription = cancelDesc }
+              .testTag("cancel_edit_message_button"),
+        ) {
           Icon(
-            imageVector = PhosphorIcons.Regular.ArrowUp,
+            imageVector = PhosphorIcons.Regular.X,
             contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(16.dp),
-          )
-        } else {
-          WaveformIcon(
-            color = Color.White,
-            modifier = Modifier.size(15.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(12.dp),
           )
         }
       }
@@ -692,7 +928,7 @@ private fun ComposerPlusBottomSheet(
     sheetState = sheetState,
     sheetMaxWidth = Dp.Unspecified,
     shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-    containerColor = SidebarBackground,
+    containerColor = Color(0xFF151519),
     contentColor = MaterialTheme.colorScheme.onBackground,
     scrimColor = Color.Black.copy(alpha = 0.62f),
     dragHandle = {

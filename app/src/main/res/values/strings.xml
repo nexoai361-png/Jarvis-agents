@@ -117,5 +117,8 @@
     <string name="cd_chat_more">More options</string>
     <string name="chat_action_copy">Copy</string>
     <string name="chat_action_copied">Copied</string>
+    <string name="chat_action_edit">Edit</string>
+    <string name="chat_editing_label">Editing message</string>
+    <string name="cd_cancel_edit">Cancel editing</string>
     <string name="chat_action_share">Share</string>
 </resources>
