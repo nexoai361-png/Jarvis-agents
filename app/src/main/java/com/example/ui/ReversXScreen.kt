@@ -9,6 +9,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -177,14 +179,14 @@ fun ReversXScreen(
 
   val backdropBlurRadius by
     animateDpAsState(
-      targetValue = if (heldUserMessage != null) 6.dp else 0.dp,
-      animationSpec = tween(durationMillis = 180),
+      targetValue = if (heldUserMessage != null) 5.dp else 0.dp,
+      animationSpec = tween(durationMillis = 160),
       label = "held_message_blur",
     )
   val backdropScrimAlpha by
     animateFloatAsState(
-      targetValue = if (heldUserMessage != null) 0.28f else 0f,
-      animationSpec = tween(durationMillis = 180),
+      targetValue = if (heldUserMessage != null) 0.22f else 0f,
+      animationSpec = tween(durationMillis = 160),
       label = "held_message_scrim",
     )
 
@@ -292,14 +294,6 @@ fun ReversXScreen(
         }
 
         Spacer(modifier = Modifier.height(10.dp))
-
-        AnimatedVisibility(
-          visible = uiState.editingMessageId != null,
-          enter = fadeIn(),
-          exit = fadeOut(),
-        ) {
-          EditingMessageChip(onCancel = viewModel::onCancelEditMessage)
-        }
 
         AnimatedVisibility(
           visible = uiState.attachedItemLabel != null,
@@ -663,10 +657,18 @@ private fun ComposerBar(
       Modifier.fillMaxWidth()
         .padding(horizontal = 14.dp)
         .padding(bottom = 12.dp)
-        .animateContentSize(animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f)),
+        .animateContentSize(
+          animationSpec =
+            spring(
+              dampingRatio = Spring.DampingRatioNoBouncy,
+              stiffness = Spring.StiffnessMedium,
+            ),
+        ),
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
+      modifier =
+        Modifier.fillMaxWidth()
+          .padding(start = 6.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
       verticalAlignment = Alignment.Bottom,
     ) {
       Box(
@@ -692,7 +694,10 @@ private fun ComposerBar(
       Spacer(modifier = Modifier.width(4.dp))
 
       Box(
-        modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+        modifier =
+          Modifier.weight(1f)
+            .padding(vertical = 6.dp)
+            .heightIn(min = 22.dp),
         contentAlignment = Alignment.CenterStart,
       ) {
         BasicTextField(
@@ -817,7 +822,7 @@ private fun HeldUserMessageOverlay(
           onDismissRequest = onDismiss,
           offset = DpOffset(0.dp, 8.dp),
           shape = RoundedCornerShape(16.dp),
-          containerColor = Color(0xFF1B1B1B),
+          containerColor = Color(0xFF1A1A20),
           border = BorderStroke(0.5.dp, Color(0xFF2D2D36)),
           modifier = Modifier.testTag("user_message_hold_dropdown"),
         ) {
@@ -856,54 +861,6 @@ private fun HeldUserMessageOverlay(
             },
             onClick = onEditClick,
             modifier = Modifier.testTag("user_message_action_edit"),
-          )
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun EditingMessageChip(onCancel: () -> Unit) {
-  val cancelDesc = stringResource(R.string.cd_cancel_edit)
-  Row(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-  ) {
-    Surface(
-      shape = RoundedCornerShape(50),
-      color = Color(0xFF1A1A20),
-      border = BorderStroke(0.5.dp, Color(0xFF2D2D36)),
-    ) {
-      Row(
-        modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-      ) {
-        Icon(
-          imageVector = PhosphorIcons.Regular.Pencil,
-          contentDescription = null,
-          tint = PlusIconAccent,
-          modifier = Modifier.size(13.dp),
-        )
-        Text(
-          text = stringResource(R.string.chat_editing_label),
-          style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.onBackground,
-        )
-        Box(
-          contentAlignment = Alignment.Center,
-          modifier =
-            Modifier.size(20.dp)
-              .clip(CircleShape)
-              .clickable(role = Role.Button, onClick = onCancel)
-              .semantics { contentDescription = cancelDesc }
-              .testTag("cancel_edit_message_button"),
-        ) {
-          Icon(
-            imageVector = PhosphorIcons.Regular.X,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(12.dp),
           )
         }
       }

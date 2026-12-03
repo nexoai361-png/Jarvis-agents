@@ -295,15 +295,6 @@ class ReversXViewModel : ViewModel() {
     }
   }
 
-  fun onCancelEditMessage() {
-    _uiState.update {
-      it.copy(
-        inputText = "",
-        editingMessageId = null,
-      )
-    }
-  }
-
   fun onSetMessageFeedback(messageId: String, feedback: ChatFeedback) {
     _uiState.update { state ->
       val updatedActive =
