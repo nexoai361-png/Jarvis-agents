@@ -35,7 +35,6 @@ enum class VoiceVisualStyle {
 }
 
 data class ReversXUiState(
-  val inputText: String = "",
   val isTemporaryChat: Boolean = false,
   val isVoiceModeActive: Boolean = false,
   val isVoiceMuted: Boolean = false,
@@ -60,12 +59,15 @@ class ReversXViewModel : ViewModel() {
   private val _uiState = MutableStateFlow(ReversXUiState())
   val uiState: StateFlow<ReversXUiState> = _uiState.asStateFlow()
 
+  private val _inputText = MutableStateFlow("")
+  val inputText: StateFlow<String> = _inputText.asStateFlow()
+
   fun onInputChanged(newText: String) {
-    _uiState.update { it.copy(inputText = newText) }
+    _inputText.value = newText
   }
 
   fun onQuickActionSelected(prefix: String) {
-    _uiState.update { it.copy(inputText = prefix) }
+    _inputText.value = prefix
   }
 
   fun onToggleTemporaryChat() {
@@ -151,8 +153,8 @@ class ReversXViewModel : ViewModel() {
       val newPair = listOf(userMessage, aiMessage)
 
       if (state.isTemporaryChat) {
+        _inputText.value = ""
         return@update state.copy(
-          inputText = "",
           voiceTranscript = "",
           isVoiceModeActive = false,
           isVoiceListening = false,
@@ -177,8 +179,8 @@ class ReversXViewModel : ViewModel() {
           state.chatHistory
         }
       val updatedThread = state.conversations[targetChatId].orEmpty() + newPair
+      _inputText.value = ""
       state.copy(
-        inputText = "",
         voiceTranscript = "",
         isVoiceModeActive = false,
         isVoiceListening = false,
@@ -271,9 +273,9 @@ class ReversXViewModel : ViewModel() {
   }
 
   fun onNewChat() {
+    _inputText.value = ""
     _uiState.update {
       it.copy(
-        inputText = "",
         attachedItemLabel = null,
         isAttachmentPhoto = false,
         activeChatId = null,
@@ -287,9 +289,9 @@ class ReversXViewModel : ViewModel() {
 
   fun onStartEditMessage(message: ChatMessage) {
     if (!message.isFromUser) return
+    _inputText.value = message.text
     _uiState.update {
       it.copy(
-        inputText = message.text,
         editingMessageId = message.id,
       )
     }
@@ -319,11 +321,12 @@ class ReversXViewModel : ViewModel() {
     timestampLabel: String,
     aiReplyText: String = "What can I help with?",
   ) {
+    val trimmed = _inputText.value.trim()
+    if (trimmed.isEmpty()) {
+      return
+    }
+    _inputText.value = ""
     _uiState.update { state ->
-      val trimmed = state.inputText.trim()
-      if (trimmed.isEmpty()) {
-        return@update state
-      }
       val editingId = state.editingMessageId
       if (editingId != null && state.activeMessages.any { it.id == editingId && it.isFromUser }) {
         val updatedActive =
@@ -347,7 +350,6 @@ class ReversXViewModel : ViewModel() {
             state.conversations
           }
         return@update state.copy(
-          inputText = "",
           editingMessageId = null,
           chatHistory = updatedHistory,
           conversations = updatedConversations,
@@ -365,7 +367,6 @@ class ReversXViewModel : ViewModel() {
 
       if (state.isTemporaryChat) {
         return@update state.copy(
-          inputText = "",
           attachedItemLabel = null,
           isAttachmentPhoto = false,
           activeMessages = state.activeMessages + newPair,
@@ -389,7 +390,6 @@ class ReversXViewModel : ViewModel() {
         }
       val updatedThread = state.conversations[targetChatId].orEmpty() + newPair
       state.copy(
-        inputText = "",
         attachedItemLabel = null,
         isAttachmentPhoto = false,
         chatHistory = updatedHistory,

@@ -8,11 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -67,16 +64,20 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -86,15 +87,19 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -121,6 +126,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -131,6 +138,8 @@ import com.example.ui.theme.SourceCodeProFontFamily
 import com.example.ui.theme.TempActiveSurface
 import com.example.ui.theme.VoiceGradientEnd
 import com.example.ui.theme.VoiceGradientStart
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -310,7 +319,7 @@ fun ReversXScreen(
         }
 
         ComposerBar(
-          query = uiState.inputText,
+          inputTextFlow = viewModel.inputText,
           isVoiceActive = uiState.isVoiceModeActive,
           isAddMenuExpanded = uiState.isAttachmentMenuExpanded,
           focusRequester = inputFocusRequester,
@@ -322,13 +331,10 @@ fun ReversXScreen(
             VoiceSoundPlayer.playActivationChime()
             viewModel.onOpenVoiceMode()
           },
-          onPrimaryActionClick = {
-            if (uiState.inputText.isNotBlank()) {
-              viewModel.onSubmitInput(justNowLabel, defaultAiReply)
-            } else {
-              VoiceSoundPlayer.playActivationChime()
-              viewModel.onOpenVoiceMode()
-            }
+          onSendClick = { viewModel.onSubmitInput(justNowLabel, defaultAiReply) },
+          onVoiceModeClick = {
+            VoiceSoundPlayer.playActivationChime()
+            viewModel.onOpenVoiceMode()
           },
         )
       }
@@ -628,26 +634,30 @@ private fun AttachmentChip(
 
 @Composable
 private fun ComposerBar(
-  query: String,
+  inputTextFlow: StateFlow<String>,
   isVoiceActive: Boolean,
   isAddMenuExpanded: Boolean,
   focusRequester: FocusRequester,
   onQueryChange: (String) -> Unit,
   onToggleAddMenu: () -> Unit,
   onMicClick: () -> Unit,
-  onPrimaryActionClick: () -> Unit,
+  onSendClick: () -> Unit,
+  onVoiceModeClick: () -> Unit,
 ) {
+  val query by inputTextFlow.collectAsStateWithLifecycle()
+  val hasQuery = query.isNotBlank()
+  val keyboardController = LocalSoftwareKeyboardController.current
+  val tapInteractionSource = remember { MutableInteractionSource() }
+
   val addDesc = stringResource(R.string.cd_add_attachment)
   val micDesc = stringResource(R.string.cd_voice_input)
   val voiceModeDesc = stringResource(R.string.cd_voice_mode)
   val sendDesc = stringResource(R.string.cd_send_message)
 
-  val plusRotation by
-    animateFloatAsState(
-      targetValue = if (isAddMenuExpanded) 45f else 0f,
-      animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
-      label = "plus_rotation",
-    )
+  val plusRotationController = remember { SmoothFloatController(if (isAddMenuExpanded) 45f else 0f) }
+  LaunchedEffect(isAddMenuExpanded) {
+    plusRotationController.animateTo(if (isAddMenuExpanded) 45f else 0f)
+  }
 
   Surface(
     shape = RoundedCornerShape(24.dp),
@@ -655,50 +665,25 @@ private fun ComposerBar(
     border = BorderStroke(0.5.dp, Color(0xFF26262C)),
     modifier =
       Modifier.fillMaxWidth()
-        .padding(horizontal = 14.dp)
-        .padding(bottom = 12.dp)
-        .animateContentSize(
-          animationSpec =
-            spring(
-              dampingRatio = Spring.DampingRatioNoBouncy,
-              stiffness = Spring.StiffnessMedium,
-            ),
-        ),
+        .padding(horizontal = 12.dp)
+        .padding(bottom = 10.dp),
   ) {
-    Row(
+    Column(
       modifier =
         Modifier.fillMaxWidth()
-          .padding(start = 6.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
-      verticalAlignment = Alignment.Bottom,
+          .clickable(
+            interactionSource = tapInteractionSource,
+            indication = null,
+          ) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+          },
     ) {
       Box(
-        contentAlignment = Alignment.Center,
         modifier =
-          Modifier.size(34.dp)
-            .clip(CircleShape)
-            .background(if (isAddMenuExpanded) Color(0xFF25252D) else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onToggleAddMenu)
-            .semantics {
-              contentDescription = addDesc
-            }
-            .testTag("add_attachment_button"),
-      ) {
-        Icon(
-          imageVector = PhosphorIcons.Regular.Plus,
-          contentDescription = null,
-          tint = if (isAddMenuExpanded) PlusAccent else MaterialTheme.colorScheme.onBackground,
-          modifier = Modifier.size(19.dp).rotate(plusRotation),
-        )
-      }
-
-      Spacer(modifier = Modifier.width(4.dp))
-
-      Box(
-        modifier =
-          Modifier.weight(1f)
-            .padding(vertical = 6.dp)
-            .heightIn(min = 22.dp),
-        contentAlignment = Alignment.CenterStart,
+          Modifier.fillMaxWidth()
+            .clipToBounds()
+            .smoothExpandHeight(),
       ) {
         BasicTextField(
           value = query,
@@ -709,26 +694,68 @@ private fun ComposerBar(
           textStyle =
             MaterialTheme.typography.bodyLarge.copy(
               color = MaterialTheme.colorScheme.onBackground,
-              fontSize = 15.sp,
-              lineHeight = 21.sp,
+              fontSize = 15.5.sp,
+              lineHeight = 22.sp,
             ),
           cursorBrush = SolidColor(PlusIconAccent),
-          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+          keyboardOptions =
+            KeyboardOptions(
+              capitalization = KeyboardCapitalization.Sentences,
+              imeAction = ImeAction.Default,
+            ),
           modifier =
             Modifier.fillMaxWidth()
               .focusRequester(focusRequester)
               .testTag("ask_reversx_input"),
+          decorationBox = { innerTextField ->
+            Box(
+              modifier =
+                Modifier.fillMaxWidth()
+                  .heightIn(min = 42.dp)
+                  .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
+              contentAlignment = Alignment.CenterStart,
+            ) {
+              innerTextField()
+            }
+          },
         )
       }
 
       Row(
+        modifier =
+          Modifier.fillMaxWidth()
+            .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.height(34.dp),
       ) {
         Box(
           contentAlignment = Alignment.Center,
           modifier =
-            Modifier.size(34.dp)
+            Modifier.size(36.dp)
+              .clip(CircleShape)
+              .background(if (isAddMenuExpanded) Color(0xFF25252D) else Color.Transparent)
+              .clickable(role = Role.Button, onClick = onToggleAddMenu)
+              .semantics {
+                contentDescription = addDesc
+              }
+              .testTag("add_attachment_button"),
+        ) {
+          Icon(
+            imageVector = PhosphorIcons.Regular.Plus,
+            contentDescription = null,
+            tint = if (isAddMenuExpanded) PlusAccent else MaterialTheme.colorScheme.onBackground,
+            modifier =
+              Modifier.size(19.dp).graphicsLayer {
+                rotationZ = plusRotationController.value
+              },
+          )
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier =
+            Modifier.size(36.dp)
               .clip(CircleShape)
               .clickable(role = Role.Button, onClick = onMicClick)
               .semantics {
@@ -744,23 +771,26 @@ private fun ComposerBar(
           )
         }
 
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(6.dp))
 
         Box(
           contentAlignment = Alignment.Center,
           modifier =
-            Modifier.size(32.dp)
+            Modifier.size(34.dp)
               .clip(CircleShape)
               .background(
                 brush = Brush.linearGradient(listOf(VoiceGradientStart, VoiceGradientEnd)),
               )
-              .clickable(role = Role.Button, onClick = onPrimaryActionClick)
+              .clickable(
+                role = Role.Button,
+                onClick = if (hasQuery) onSendClick else onVoiceModeClick,
+              )
               .semantics {
-                contentDescription = if (query.isNotBlank()) sendDesc else voiceModeDesc
+                contentDescription = if (hasQuery) sendDesc else voiceModeDesc
               }
               .testTag("voice_or_send_button"),
         ) {
-          if (query.isNotBlank()) {
+          if (hasQuery) {
             Icon(
               imageVector = PhosphorIcons.Regular.ArrowUp,
               contentDescription = null,
@@ -775,6 +805,76 @@ private fun ComposerBar(
           }
         }
       }
+    }
+  }
+}
+
+private class SmoothHeightController {
+  var initialized = false
+  var targetPx = 0
+  var currentPx by mutableFloatStateOf(0f)
+  val signals = Channel<Int>(Channel.CONFLATED)
+}
+
+private class SmoothFloatController(initial: Float) {
+  var value by mutableFloatStateOf(initial)
+
+  suspend fun animateTo(target: Float) {
+    var lastFrameNanos = 0L
+    while (abs(value - target) > 0.2f) {
+      withFrameNanos { frameNanos ->
+        if (lastFrameNanos == 0L) {
+          lastFrameNanos = frameNanos
+        } else {
+          val dt = ((frameNanos - lastFrameNanos) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
+          lastFrameNanos = frameNanos
+          val alpha = 1f - exp(-24f * dt)
+          value += (target - value) * alpha
+        }
+      }
+    }
+    value = target
+  }
+}
+
+private fun Modifier.smoothExpandHeight(): Modifier = composed {
+  val controller = remember { SmoothHeightController() }
+
+  LaunchedEffect(controller) {
+    for (ignored in controller.signals) {
+      var target = controller.targetPx
+      var lastFrameNanos = 0L
+      while (abs(controller.currentPx - target.toFloat()) > 0.5f) {
+        withFrameNanos { frameNanos ->
+          target = controller.targetPx
+          if (lastFrameNanos == 0L) {
+            lastFrameNanos = frameNanos
+          } else {
+            val dt = ((frameNanos - lastFrameNanos) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
+            lastFrameNanos = frameNanos
+            val alpha = 1f - exp(-26f * dt)
+            controller.currentPx += (target.toFloat() - controller.currentPx) * alpha
+          }
+        }
+      }
+      controller.currentPx = target.toFloat()
+    }
+  }
+
+  this.layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    if (!controller.initialized) {
+      controller.initialized = true
+      controller.targetPx = placeable.height
+      controller.currentPx = placeable.height.toFloat()
+    } else if (controller.targetPx != placeable.height) {
+      controller.targetPx = placeable.height
+      controller.signals.trySend(placeable.height)
+    }
+    val resolvedHeight =
+      controller.currentPx.roundToInt().coerceIn(constraints.minHeight, constraints.maxHeight)
+    layout(placeable.width, resolvedHeight) {
+      placeable.placeRelative(0, 0)
     }
   }
 }
