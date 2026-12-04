@@ -660,7 +660,7 @@ private fun ComposerBar(
   }
 
   Surface(
-    shape = RoundedCornerShape(24.dp),
+    shape = RoundedCornerShape(12.dp),
     color = Color(0xFF141417),
     border = BorderStroke(0.5.dp, Color(0xFF26262C)),
     modifier =
@@ -711,9 +711,9 @@ private fun ComposerBar(
             Box(
               modifier =
                 Modifier.fillMaxWidth()
-                  .heightIn(min = 42.dp)
-                  .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
-              contentAlignment = Alignment.CenterStart,
+                  .heightIn(min = 52.dp)
+                  .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
+              contentAlignment = Alignment.TopStart,
             ) {
               innerTextField()
             }
