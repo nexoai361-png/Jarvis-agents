@@ -660,12 +660,12 @@ private fun ComposerBar(
   }
 
   Surface(
-    shape = RoundedCornerShape(12.dp),
+    shape = RoundedCornerShape(16.dp),
     color = Color(0xFF141417),
-    border = BorderStroke(0.5.dp, Color(0xFF26262C)),
+    border = BorderStroke(0.75.dp, Color(0xFF26262C)),
     modifier =
       Modifier.fillMaxWidth()
-        .padding(horizontal = 12.dp)
+        .padding(horizontal = 8.dp)
         .padding(bottom = 10.dp),
   ) {
     Column(
@@ -694,7 +694,7 @@ private fun ComposerBar(
           textStyle =
             MaterialTheme.typography.bodyLarge.copy(
               color = MaterialTheme.colorScheme.onBackground,
-              fontSize = 15.5.sp,
+              fontSize = 16.sp,
               lineHeight = 22.sp,
             ),
           cursorBrush = SolidColor(PlusIconAccent),
@@ -711,10 +711,21 @@ private fun ComposerBar(
             Box(
               modifier =
                 Modifier.fillMaxWidth()
-                  .heightIn(min = 52.dp)
-                  .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
+                  .heightIn(min = 58.dp)
+                  .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
               contentAlignment = Alignment.TopStart,
             ) {
+              if (query.isEmpty()) {
+                Text(
+                  text = stringResource(R.string.ask_reversx_placeholder),
+                  style =
+                    MaterialTheme.typography.bodyLarge.copy(
+                      fontSize = 16.sp,
+                      lineHeight = 22.sp,
+                    ),
+                  color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f),
+                )
+              }
               innerTextField()
             }
           },
@@ -724,7 +735,7 @@ private fun ComposerBar(
       Row(
         modifier =
           Modifier.fillMaxWidth()
-            .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 8.dp),
+            .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Box(

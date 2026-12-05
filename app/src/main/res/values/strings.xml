@@ -6,7 +6,7 @@
     <string name="action_create_image">Create an image</string>
     <string name="action_write_or_edit">Write or edit</string>
     <string name="action_search_web">Search the web</string>
-    <string name="ask_reversx_placeholder">Ask ReversX</string>
+    <string name="ask_reversx_placeholder">Ask ReversX…</string>
     <string name="cd_add_attachment">Add attachment</string>
     <string name="cd_voice_input">Voice input</string>
     <string name="cd_voice_mode">Voice mode</string>
