@@ -145,14 +145,15 @@ internal fun ReversXDrawerContent(
     drawerContentColor = MaterialTheme.colorScheme.onBackground,
     modifier = Modifier.width(320.dp),
   ) {
-    Column(
-      modifier =
-        Modifier.fillMaxHeight()
-          .fillMaxWidth()
-          .background(PureBlack)
-          .statusBarsPadding()
-          .navigationBarsPadding(),
-    ) {
+    Box(modifier = Modifier.fillMaxHeight().fillMaxWidth()) {
+      Column(
+        modifier =
+          Modifier.fillMaxHeight()
+            .fillMaxWidth()
+            .background(PureBlack)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+      ) {
       SidebarTopHeader(
         isSearchOpen = isSearchOpen,
         onToggleSearch = {
@@ -297,6 +298,15 @@ internal fun ReversXDrawerContent(
       SidebarBottomBar(
         onChatClick = onNewChatClick,
         onSettingsClick = onSettingsClick,
+      )
+    }
+
+      Box(
+        modifier =
+          Modifier.align(Alignment.CenterEnd)
+            .fillMaxHeight()
+            .width(0.8.dp)
+            .background(Color(0xFF28282C)),
       )
     }
   }

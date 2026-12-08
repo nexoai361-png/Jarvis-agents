@@ -51,12 +51,12 @@ import com.adamglin.phosphoricons.regular.Trash
 import com.example.R
 import com.example.ui.theme.AppFontManager
 
-private val AppearanceCardSurface = Color(0xFF121316)
-private val AppearanceBadgeSurface = Color(0xFF28292E)
-private val AppearanceDivider = Color(0xFF26272C)
-private val AppearanceTextPrimary = Color(0xFFECECEE)
-private val AppearanceTextSecondary = Color(0xFFC2C3C8)
-private val AppearanceIconTint = Color(0xFFE3E4E8)
+private val AppearanceCardSurface = Color(0xFF212121)
+private val AppearanceBadgeSurface = Color(0xFF2F2F32)
+private val AppearanceDivider = Color(0xFF000000)
+private val AppearanceTextPrimary = Color(0xFFFFFFFF)
+private val AppearanceTextSecondary = Color(0xFF9E9EA2)
+private val AppearanceIconTint = Color(0xFFF2F2F2)
 private val AppearanceErrorText = Color(0xFFFF6B6B)
 
 @Composable

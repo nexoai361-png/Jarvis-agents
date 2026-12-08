@@ -73,12 +73,12 @@ internal enum class ByokProvider(
   CUSTOM("Custom", "Enter API key", "custom-model", "https://"),
 }
 
-private val ByokCardSurface = Color(0xFF121316)
-private val ByokBadgeSurface = Color(0xFF28292E)
-private val ByokDivider = Color(0xFF26272C)
-private val ByokTextPrimary = Color(0xFFECECEE)
-private val ByokTextSecondary = Color(0xFFC2C3C8)
-private val ByokIconTint = Color(0xFFE3E4E8)
+private val ByokCardSurface = Color(0xFF212121)
+private val ByokBadgeSurface = Color(0xFF2F2F32)
+private val ByokDivider = Color(0xFF000000)
+private val ByokTextPrimary = Color(0xFFFFFFFF)
+private val ByokTextSecondary = Color(0xFF9E9EA2)
+private val ByokIconTint = Color(0xFFF2F2F2)
 private val ByokDestructive = Color(0xFFFF6B6B)
 
 @Composable
@@ -242,7 +242,7 @@ internal fun ByokSettingsContent(
             onDismissRequest = { isProviderMenuExpanded = false },
             shape = RoundedCornerShape(18.dp),
             containerColor = ByokCardSurface,
-            border = BorderStroke(0.8.dp, ByokDivider),
+            border = BorderStroke(0.8.dp, Color(0xFF343438)),
             modifier =
               Modifier.then(
                 if (dropdownWidthPx > 0) {

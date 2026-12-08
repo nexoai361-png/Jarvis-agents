@@ -75,14 +75,14 @@ private enum class SettingsSubPage {
   APPEARANCE,
 }
 
-private val PopupContainerColor = Color(0xFF151519)
-private val CardSurfaceColor = Color(0xFF121316)
+private val PopupContainerColor = Color(0xFF000000)
+private val CardSurfaceColor = Color(0xFF212121)
 private val AvatarGreenColor = Color(0xFF3E7B27)
-private val BadgeCircleColor = Color(0xFF28292E)
-private val CardDividerColor = Color(0xFF26272C)
-private val PopupTextPrimary = Color(0xFFECECEE)
-private val PopupTextSecondary = Color(0xFFC2C3C8)
-private val PopupIconTint = Color(0xFFE3E4E8)
+private val BadgeCircleColor = Color(0xFF2F2F32)
+private val CardDividerColor = Color(0xFF000000)
+private val PopupTextPrimary = Color(0xFFFFFFFF)
+private val PopupTextSecondary = Color(0xFF9E9EA2)
+private val PopupIconTint = Color(0xFFF2F2F2)
 
 @Composable
 internal fun SettingsScreen(

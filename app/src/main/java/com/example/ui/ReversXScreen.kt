@@ -205,6 +205,7 @@ fun ReversXScreen(
   ModalNavigationDrawer(
     drawerState = drawerState,
     gesturesEnabled = heldUserMessage == null,
+    scrimColor = Color.Black.copy(alpha = 0.72f),
     drawerContent = {
       ReversXDrawerContent(
         uiState = uiState,
@@ -303,7 +304,6 @@ fun ReversXScreen(
           TopActionBar(
             isTemporaryChat = uiState.isTemporaryChat,
             onMenuClick = { scope.launch { drawerState.open() } },
-            onGetPlusClick = { viewModel.onSetPlusSheetVisible(true) },
             onTempChatClick = { viewModel.onToggleTemporaryChat() },
             modifier = Modifier.align(Alignment.TopCenter),
           )
@@ -494,7 +494,6 @@ fun ReversXScreen(
 private fun TopActionBar(
   isTemporaryChat: Boolean,
   onMenuClick: () -> Unit,
-  onGetPlusClick: () -> Unit,
   onTempChatClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -521,36 +520,6 @@ private fun TopActionBar(
         StaggeredMenuIcon(
           color = MaterialTheme.colorScheme.onBackground,
           modifier = Modifier.size(18.dp),
-        )
-      }
-    }
-
-    Spacer(modifier = Modifier.width(10.dp))
-
-    Surface(
-      shape = CircleShape,
-      color = MaterialTheme.colorScheme.surface,
-      border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline),
-      modifier =
-        Modifier.minimumInteractiveComponentSize()
-          .height(42.dp)
-          .clip(CircleShape)
-          .clickable(role = Role.Button, onClick = onGetPlusClick)
-          .testTag("get_plus_button"),
-    ) {
-      Row(
-        modifier = Modifier.padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-      ) {
-        SparkleIcon(color = PlusIconAccent, modifier = Modifier.size(15.dp))
-        Text(
-          text = stringResource(R.string.get_plus),
-          style = MaterialTheme.typography.labelLarge.copy(
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-          ),
-          color = PlusAccent,
         )
       }
     }
@@ -669,8 +638,8 @@ private fun ComposerBar(
 
   Surface(
     shape = RoundedCornerShape(16.dp),
-    color = Color(0xFF141417),
-    border = BorderStroke(0.75.dp, Color(0xFF26262C)),
+    color = Color(0xFF212121),
+    border = BorderStroke(0.75.dp, Color(0xFF2F2F32)),
     modifier =
       Modifier.fillMaxWidth()
         .padding(horizontal = 8.dp)
@@ -688,7 +657,7 @@ private fun ComposerBar(
           },
     ) {
       val textScrollState = rememberScrollState()
-      val composerSurfaceColor = Color(0xFF141417)
+      val composerSurfaceColor = Color(0xFF212121)
       Box(
         modifier =
           Modifier.fillMaxWidth()
@@ -807,7 +776,7 @@ private fun ComposerBar(
           modifier =
             Modifier.size(36.dp)
               .clip(CircleShape)
-              .background(if (isAddMenuExpanded) Color(0xFF25252D) else Color.Transparent)
+              .background(if (isAddMenuExpanded) Color(0xFF333336) else Color.Transparent)
               .clickable(role = Role.Button, onClick = onToggleAddMenu)
               .semantics {
                 contentDescription = addDesc
@@ -1060,12 +1029,12 @@ private fun ComposerPlusBottomSheet(
     sheetState = sheetState,
     sheetMaxWidth = Dp.Unspecified,
     shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-    containerColor = Color(0xFF151519),
-    contentColor = MaterialTheme.colorScheme.onBackground,
-    scrimColor = Color.Black.copy(alpha = 0.62f),
+    containerColor = Color(0xFF000000),
+    contentColor = Color(0xFFFFFFFF),
+    scrimColor = Color.Black.copy(alpha = 0.72f),
     dragHandle = {
       BottomSheetDefaults.DragHandle(
-        color = Color(0xFF4A4A55),
+        color = Color(0xFF4A4A4E),
         width = 40.dp,
         height = 4.dp,
       )
@@ -1099,40 +1068,41 @@ private fun ComposerPlusBottomSheet(
         )
       }
 
-      HorizontalDivider(
-        color = Color(0xFF26262E),
-        thickness = 0.5.dp,
-        modifier = Modifier.padding(vertical = 14.dp),
-      )
+      Spacer(modifier = Modifier.height(12.dp))
 
-      Column(
+      Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xFF212121),
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
       ) {
-        DropdownToolRow(
-          icon = PhosphorIcons.Regular.Image,
-          iconTint = PlusIconAccent,
-          title = stringResource(R.string.action_create_image),
-          subtitle = stringResource(R.string.dropdown_subtitle_image),
-          onClick = onSelectImageMode,
-          testTag = "dropdown_create_image",
-        )
-        DropdownToolRow(
-          icon = PhosphorIcons.Regular.Globe,
-          iconTint = Color(0xFF67E8F9),
-          title = stringResource(R.string.action_search_web),
-          subtitle = stringResource(R.string.dropdown_subtitle_web),
-          onClick = onSelectWebMode,
-          testTag = "dropdown_search_web",
-        )
-        DropdownToolRow(
-          icon = PhosphorIcons.Regular.Pencil,
-          iconTint = MaterialTheme.colorScheme.onBackground,
-          title = stringResource(R.string.action_write_or_edit),
-          subtitle = stringResource(R.string.dropdown_subtitle_write),
-          onClick = onSelectWriteMode,
-          testTag = "dropdown_write_edit",
-        )
+        Column(modifier = Modifier.fillMaxWidth()) {
+          DropdownToolRow(
+            icon = PhosphorIcons.Regular.Image,
+            iconTint = PlusIconAccent,
+            title = stringResource(R.string.action_create_image),
+            subtitle = stringResource(R.string.dropdown_subtitle_image),
+            onClick = onSelectImageMode,
+            testTag = "dropdown_create_image",
+          )
+          HorizontalDivider(color = Color(0xFF000000), thickness = 0.8.dp)
+          DropdownToolRow(
+            icon = PhosphorIcons.Regular.Globe,
+            iconTint = Color(0xFF67E8F9),
+            title = stringResource(R.string.action_search_web),
+            subtitle = stringResource(R.string.dropdown_subtitle_web),
+            onClick = onSelectWebMode,
+            testTag = "dropdown_search_web",
+          )
+          HorizontalDivider(color = Color(0xFF000000), thickness = 0.8.dp)
+          DropdownToolRow(
+            icon = PhosphorIcons.Regular.Pencil,
+            iconTint = Color(0xFFF2F2F2),
+            title = stringResource(R.string.action_write_or_edit),
+            subtitle = stringResource(R.string.dropdown_subtitle_write),
+            onClick = onSelectWriteMode,
+            testTag = "dropdown_write_edit",
+          )
+        }
       }
     }
   }
@@ -1147,24 +1117,23 @@ private fun DropdownTileButton(
   modifier: Modifier = Modifier,
 ) {
   Surface(
-    shape = RoundedCornerShape(14.dp),
-    color = Color(0xFF1E1E24),
-    border = BorderStroke(0.5.dp, Color(0xFF2D2D36)),
+    shape = RoundedCornerShape(18.dp),
+    color = Color(0xFF212121),
     modifier =
       modifier
-        .clip(RoundedCornerShape(14.dp))
+        .clip(RoundedCornerShape(18.dp))
         .clickable(role = Role.Button, onClick = onClick)
         .testTag(testTag),
   ) {
     Column(
-      modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp),
+      modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp, horizontal = 8.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       Icon(
         imageVector = icon,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onBackground,
+        tint = Color(0xFFF2F2F2),
         modifier = Modifier.size(20.dp),
       )
       Text(
@@ -1173,7 +1142,7 @@ private fun DropdownTileButton(
           fontSize = 12.5.sp,
           fontWeight = FontWeight.Medium,
         ),
-        color = MaterialTheme.colorScheme.onBackground,
+        color = Color(0xFFFFFFFF),
       )
     }
   }
@@ -1191,17 +1160,16 @@ private fun DropdownToolRow(
   Row(
     modifier =
       Modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(12.dp))
         .clickable(role = Role.Button, onClick = onClick)
-        .padding(horizontal = 10.dp, vertical = 9.dp)
+        .padding(horizontal = 16.dp, vertical = 12.dp)
         .testTag(testTag),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     Surface(
       shape = CircleShape,
-      color = Color(0xFF1F1F26),
-      modifier = Modifier.size(32.dp),
+      color = Color(0xFF2F2F32),
+      modifier = Modifier.size(34.dp),
     ) {
       Box(contentAlignment = Alignment.Center) {
         Icon(
@@ -1216,15 +1184,15 @@ private fun DropdownToolRow(
       Text(
         text = title,
         style = MaterialTheme.typography.bodyMedium.copy(
-          fontSize = 14.sp,
+          fontSize = 14.5.sp,
           fontWeight = FontWeight.Medium,
         ),
-        color = MaterialTheme.colorScheme.onBackground,
+        color = Color(0xFFFFFFFF),
       )
       Text(
         text = subtitle,
-        style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+        color = Color(0xFF9E9EA2),
       )
     }
   }
