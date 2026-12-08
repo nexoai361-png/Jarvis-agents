@@ -71,16 +71,9 @@ import com.adamglin.phosphoricons.regular.SpeakerHigh
 import com.adamglin.phosphoricons.regular.ThumbsDown
 import com.adamglin.phosphoricons.regular.ThumbsUp
 import com.example.R
-import com.example.ui.theme.PureBlack
+import com.example.ui.theme.ReversXThemeTokens
 import java.util.Locale
 import kotlinx.coroutines.delay
-
-private val UserBubbleColor = Color(0xFF2F2F32)
-private val ChatTextColor = Color(0xFFF3F3F5)
-private val ActionIconMuted = Color(0xFFB5B5BC)
-private val ActionIconActive = Color(0xFFFFFFFF)
-private val MoreMenuSurface = Color(0xFF121316)
-private val MoreMenuBorder = Color(0xFF26272C)
 
 @Composable
 internal fun ChatMessageList(
@@ -149,6 +142,8 @@ internal fun ChatMessageList(
     }
   }
 
+  val palette = ReversXThemeTokens.colors
+  val fogColor = palette.background
   LazyColumn(
     state = listState,
     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 74.dp, bottom = 18.dp),
@@ -173,9 +168,9 @@ internal fun ChatMessageList(
             drawRect(
               brush =
                 Brush.verticalGradient(
-                  0.0f to PureBlack.copy(alpha = topAlpha),
-                  0.52f to PureBlack.copy(alpha = 0.88f * topAlpha),
-                  0.80f to PureBlack.copy(alpha = 0.36f * topAlpha),
+                  0.0f to fogColor.copy(alpha = topAlpha),
+                  0.52f to fogColor.copy(alpha = 0.88f * topAlpha),
+                  0.80f to fogColor.copy(alpha = 0.36f * topAlpha),
                   1.0f to Color.Transparent,
                   startY = 0f,
                   endY = topFogHeightPx,
@@ -202,9 +197,9 @@ internal fun ChatMessageList(
               brush =
                 Brush.verticalGradient(
                   0.0f to Color.Transparent,
-                  0.35f to PureBlack.copy(alpha = 0.36f * bottomAlpha),
-                  0.75f to PureBlack.copy(alpha = 0.85f * bottomAlpha),
-                  1.0f to PureBlack.copy(alpha = bottomAlpha),
+                  0.35f to fogColor.copy(alpha = 0.36f * bottomAlpha),
+                  0.75f to fogColor.copy(alpha = 0.85f * bottomAlpha),
+                  1.0f to fogColor.copy(alpha = bottomAlpha),
                   startY = startY,
                   endY = size.height,
                 ),
@@ -310,9 +305,10 @@ internal fun UserMessageBubbleSurface(
   message: ChatMessage,
   modifier: Modifier = Modifier,
 ) {
+  val palette = ReversXThemeTokens.colors
   Surface(
     shape = RoundedCornerShape(22.dp),
-    color = UserBubbleColor,
+    color = palette.userBubble,
     modifier = modifier,
   ) {
     Column(
@@ -323,7 +319,7 @@ internal fun UserMessageBubbleSurface(
         Text(
           text = message.attachmentLabel,
           style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
-          color = ActionIconMuted,
+          color = palette.actionIconMuted,
         )
       }
       Text(
@@ -333,7 +329,7 @@ internal fun UserMessageBubbleSurface(
             fontSize = 15.5.sp,
             lineHeight = 22.sp,
           ),
-        color = ChatTextColor,
+        color = palette.chatText,
       )
     }
   }
@@ -349,6 +345,7 @@ private fun AiResponseBlock(
   onSpeakClick: () -> Unit,
   onShareClick: () -> Unit,
 ) {
+  val palette = ReversXThemeTokens.colors
   var justCopied by remember(message.id) { mutableStateOf(false) }
   var isMoreExpanded by remember(message.id) { mutableStateOf(false) }
 
@@ -369,7 +366,7 @@ private fun AiResponseBlock(
           fontSize = 15.5.sp,
           lineHeight = 23.sp,
         ),
-      color = ChatTextColor,
+      color = palette.chatText,
       modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
     )
 
@@ -382,7 +379,7 @@ private fun AiResponseBlock(
       AiActionIconButton(
         icon = if (justCopied) PhosphorIcons.Regular.Check else PhosphorIcons.Regular.Copy,
         contentDesc = stringResource(R.string.cd_chat_copy),
-        tint = if (justCopied) ActionIconActive else ActionIconMuted,
+        tint = if (justCopied) palette.actionIconActive else palette.actionIconMuted,
         testTag = "chat_action_copy",
         onClick = {
           onCopyClick()
@@ -393,7 +390,8 @@ private fun AiResponseBlock(
         icon = PhosphorIcons.Regular.ThumbsUp,
         contentDesc = stringResource(R.string.cd_chat_thumbs_up),
         tint =
-          if (message.feedback == ChatFeedback.LIKED) ActionIconActive else ActionIconMuted,
+          if (message.feedback == ChatFeedback.LIKED) palette.actionIconActive
+          else palette.actionIconMuted,
         testTag = "chat_action_thumbs_up",
         onClick = onThumbUpClick,
       )
@@ -401,21 +399,22 @@ private fun AiResponseBlock(
         icon = PhosphorIcons.Regular.ThumbsDown,
         contentDesc = stringResource(R.string.cd_chat_thumbs_down),
         tint =
-          if (message.feedback == ChatFeedback.DISLIKED) ActionIconActive else ActionIconMuted,
+          if (message.feedback == ChatFeedback.DISLIKED) palette.actionIconActive
+          else palette.actionIconMuted,
         testTag = "chat_action_thumbs_down",
         onClick = onThumbDownClick,
       )
       AiActionIconButton(
         icon = PhosphorIcons.Regular.SpeakerHigh,
         contentDesc = stringResource(R.string.cd_chat_speak),
-        tint = if (isSpeaking) ActionIconActive else ActionIconMuted,
+        tint = if (isSpeaking) palette.actionIconActive else palette.actionIconMuted,
         testTag = "chat_action_speak",
         onClick = onSpeakClick,
       )
       AiActionIconButton(
         icon = PhosphorIcons.Regular.ShareNetwork,
         contentDesc = stringResource(R.string.cd_chat_share),
-        tint = ActionIconMuted,
+        tint = palette.actionIconMuted,
         testTag = "chat_action_share",
         onClick = onShareClick,
       )
@@ -424,7 +423,7 @@ private fun AiResponseBlock(
         AiActionIconButton(
           icon = PhosphorIcons.Regular.DotsThreeVertical,
           contentDesc = stringResource(R.string.cd_chat_more),
-          tint = ActionIconMuted,
+          tint = palette.actionIconMuted,
           testTag = "chat_action_more",
           onClick = { isMoreExpanded = true },
         )
@@ -433,8 +432,8 @@ private fun AiResponseBlock(
           expanded = isMoreExpanded,
           onDismissRequest = { isMoreExpanded = false },
           shape = RoundedCornerShape(14.dp),
-          containerColor = MoreMenuSurface,
-          border = BorderStroke(0.8.dp, MoreMenuBorder),
+          containerColor = palette.menuSurface,
+          border = BorderStroke(0.8.dp, palette.menuBorder),
         ) {
           DropdownMenuItem(
             text = {
@@ -443,7 +442,7 @@ private fun AiResponseBlock(
                   stringResource(
                     if (justCopied) R.string.chat_action_copied else R.string.chat_action_copy,
                   ),
-                color = ChatTextColor,
+                color = palette.chatText,
               )
             },
             onClick = {
@@ -456,7 +455,7 @@ private fun AiResponseBlock(
             text = {
               Text(
                 text = stringResource(R.string.chat_action_share),
-                color = ChatTextColor,
+                color = palette.chatText,
               )
             },
             onClick = {

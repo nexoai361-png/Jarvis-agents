@@ -59,6 +59,7 @@ import com.adamglin.phosphoricons.regular.EyeSlash
 import com.adamglin.phosphoricons.regular.Key
 import com.adamglin.phosphoricons.regular.Trash
 import com.example.R
+import com.example.ui.theme.ReversXThemeTokens
 
 internal enum class ByokProvider(
   val displayName: String,
@@ -73,12 +74,6 @@ internal enum class ByokProvider(
   CUSTOM("Custom", "Enter API key", "custom-model", "https://"),
 }
 
-private val ByokCardSurface = Color(0xFF212121)
-private val ByokBadgeSurface = Color(0xFF2F2F32)
-private val ByokDivider = Color(0xFF000000)
-private val ByokTextPrimary = Color(0xFFFFFFFF)
-private val ByokTextSecondary = Color(0xFF9E9EA2)
-private val ByokIconTint = Color(0xFFF2F2F2)
 private val ByokDestructive = Color(0xFFFF6B6B)
 
 @Composable
@@ -95,6 +90,7 @@ internal fun ByokSettingsContent(
   onSaveClick: () -> Unit,
   onClearClick: () -> Unit,
 ) {
+  val palette = ReversXThemeTokens.colors
   var isKeyVisible by remember { mutableStateOf(false) }
   var isProviderMenuExpanded by remember { mutableStateOf(false) }
   var dropdownWidthPx by remember { mutableIntStateOf(0) }
@@ -109,10 +105,9 @@ internal fun ByokSettingsContent(
     modifier = Modifier.fillMaxWidth().testTag("byok_settings_content"),
     verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    // Top Header Pill Card matching Settings Profile Header Card
     Surface(
       shape = RoundedCornerShape(28.dp),
-      color = ByokCardSurface,
+      color = palette.settingsCard,
       modifier = Modifier.fillMaxWidth(),
     ) {
       Row(
@@ -124,12 +119,12 @@ internal fun ByokSettingsContent(
           modifier =
             Modifier.size(46.dp)
               .clip(CircleShape)
-              .background(ByokBadgeSurface),
+              .background(palette.settingsBadge),
         ) {
           Icon(
             imageVector = PhosphorIcons.Regular.Key,
             contentDescription = null,
-            tint = ByokTextPrimary,
+            tint = palette.settingsTextPrimary,
             modifier = Modifier.size(20.dp),
           )
         }
@@ -141,7 +136,7 @@ internal fun ByokSettingsContent(
               fontSize = 17.sp,
               fontWeight = FontWeight.Medium,
             ),
-            color = ByokTextPrimary,
+            color = palette.settingsTextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
@@ -154,7 +149,7 @@ internal fun ByokSettingsContent(
                 stringResource(R.string.byok_header_subtitle)
               },
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
-            color = ByokTextSecondary,
+            color = palette.settingsTextSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
@@ -162,7 +157,7 @@ internal fun ByokSettingsContent(
         Spacer(modifier = Modifier.width(8.dp))
         Surface(
           shape = RoundedCornerShape(50),
-          color = ByokBadgeSurface,
+          color = palette.settingsBadge,
         ) {
           Text(
             text =
@@ -173,21 +168,19 @@ internal fun ByokSettingsContent(
               fontSize = 11.5.sp,
               fontWeight = FontWeight.Medium,
             ),
-            color = ByokTextPrimary,
+            color = palette.settingsTextPrimary,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
           )
         }
       }
     }
 
-    // Grouped Settings Card (Provider Dropdown + API Key + Model ID + Base URL)
     Surface(
       shape = RoundedCornerShape(24.dp),
-      color = ByokCardSurface,
+      color = palette.settingsCard,
       modifier = Modifier.fillMaxWidth(),
     ) {
       Column(modifier = Modifier.fillMaxWidth()) {
-        // Provider Row with Dropdown
         Box(modifier = Modifier.fillMaxWidth()) {
           Row(
             modifier =
@@ -210,13 +203,13 @@ internal fun ByokSettingsContent(
                   fontSize = 15.5.sp,
                   fontWeight = FontWeight.Medium,
                 ),
-                color = ByokTextPrimary,
+                color = palette.settingsTextPrimary,
               )
               Spacer(modifier = Modifier.height(1.dp))
               Text(
                 text = selectedProvider.displayName,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                color = ByokTextSecondary,
+                color = palette.settingsTextSecondary,
               )
             }
             Spacer(modifier = Modifier.width(8.dp))
@@ -226,12 +219,12 @@ internal fun ByokSettingsContent(
                 Modifier.width(24.dp)
                   .height(32.dp)
                   .clip(RoundedCornerShape(50))
-                  .background(ByokBadgeSurface),
+                  .background(palette.settingsBadge),
             ) {
               Icon(
                 imageVector = PhosphorIcons.Regular.CaretDown,
                 contentDescription = null,
-                tint = ByokTextPrimary,
+                tint = palette.settingsTextPrimary,
                 modifier = Modifier.size(13.dp).rotate(caretRotation),
               )
             }
@@ -241,8 +234,8 @@ internal fun ByokSettingsContent(
             expanded = isProviderMenuExpanded,
             onDismissRequest = { isProviderMenuExpanded = false },
             shape = RoundedCornerShape(18.dp),
-            containerColor = ByokCardSurface,
-            border = BorderStroke(0.8.dp, Color(0xFF343438)),
+            containerColor = palette.settingsCard,
+            border = BorderStroke(0.8.dp, palette.settingsDropdownBorder),
             modifier =
               Modifier.then(
                 if (dropdownWidthPx > 0) {
@@ -263,7 +256,7 @@ internal fun ByokSettingsContent(
                       fontSize = 15.sp,
                       fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                     ),
-                    color = ByokTextPrimary,
+                    color = palette.settingsTextPrimary,
                   )
                 },
                 trailingIcon = {
@@ -271,7 +264,7 @@ internal fun ByokSettingsContent(
                     Icon(
                       imageVector = PhosphorIcons.Regular.Check,
                       contentDescription = null,
-                      tint = ByokTextPrimary,
+                      tint = palette.settingsTextPrimary,
                       modifier = Modifier.size(16.dp),
                     )
                   }
@@ -286,9 +279,8 @@ internal fun ByokSettingsContent(
           }
         }
 
-        HorizontalDivider(color = ByokDivider, thickness = 0.8.dp)
+        HorizontalDivider(color = palette.settingsDivider, thickness = 0.8.dp)
 
-        // API Key Row
         ByokInlineInputRow(
           label = stringResource(R.string.settings_byok_hint),
           value = draftApiKey,
@@ -305,7 +297,7 @@ internal fun ByokSettingsContent(
                 Modifier.minimumInteractiveComponentSize()
                   .size(34.dp)
                   .clip(CircleShape)
-                  .background(ByokBadgeSurface)
+                  .background(palette.settingsBadge)
                   .clickable(role = Role.Button) { isKeyVisible = !isKeyVisible }
                   .semantics { contentDescription = toggleDesc }
                   .testTag("byok_toggle_visibility_button"),
@@ -314,16 +306,15 @@ internal fun ByokSettingsContent(
                 imageVector =
                   if (isKeyVisible) PhosphorIcons.Regular.EyeSlash else PhosphorIcons.Regular.Eye,
                 contentDescription = null,
-                tint = ByokTextPrimary,
+                tint = palette.settingsTextPrimary,
                 modifier = Modifier.size(15.dp),
               )
             }
           },
         )
 
-        HorizontalDivider(color = ByokDivider, thickness = 0.8.dp)
+        HorizontalDivider(color = palette.settingsDivider, thickness = 0.8.dp)
 
-        // Model ID Row
         ByokInlineInputRow(
           label = stringResource(R.string.byok_model_label),
           value = draftModelId,
@@ -332,9 +323,8 @@ internal fun ByokSettingsContent(
           testTag = "settings_byok_model_input",
         )
 
-        HorizontalDivider(color = ByokDivider, thickness = 0.8.dp)
+        HorizontalDivider(color = palette.settingsDivider, thickness = 0.8.dp)
 
-        // Base URL Row
         ByokInlineInputRow(
           label = stringResource(R.string.byok_base_url_label),
           value = draftBaseUrl,
@@ -345,10 +335,9 @@ internal fun ByokSettingsContent(
       }
     }
 
-    // Standalone Pill Action Button matching "Upgrade to ReversX AI Plus" Pill
     Surface(
       shape = RoundedCornerShape(28.dp),
-      color = ByokCardSurface,
+      color = palette.settingsCard,
       modifier =
         Modifier.fillMaxWidth()
           .minimumInteractiveComponentSize()
@@ -363,7 +352,7 @@ internal fun ByokSettingsContent(
         Icon(
           imageVector = PhosphorIcons.Regular.Check,
           contentDescription = null,
-          tint = ByokIconTint,
+          tint = palette.settingsIconTint,
           modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(14.dp))
@@ -373,7 +362,7 @@ internal fun ByokSettingsContent(
             fontSize = 15.5.sp,
             fontWeight = FontWeight.Medium,
           ),
-          color = ByokTextPrimary,
+          color = palette.settingsTextPrimary,
         )
       }
     }
@@ -381,7 +370,7 @@ internal fun ByokSettingsContent(
     if (hasSavedKey || draftApiKey.isNotEmpty()) {
       Surface(
         shape = RoundedCornerShape(28.dp),
-        color = ByokCardSurface,
+        color = palette.settingsCard,
         modifier =
           Modifier.fillMaxWidth()
             .minimumInteractiveComponentSize()
@@ -424,6 +413,7 @@ private fun ByokInlineInputRow(
   visualTransformation: VisualTransformation = VisualTransformation.None,
   trailingContent: (@Composable () -> Unit)? = null,
 ) {
+  val palette = ReversXThemeTokens.colors
   Row(
     modifier =
       Modifier.fillMaxWidth()
@@ -438,7 +428,7 @@ private fun ByokInlineInputRow(
           fontSize = 12.5.sp,
           fontWeight = FontWeight.Medium,
         ),
-        color = ByokTextSecondary,
+        color = palette.settingsTextSecondary,
       )
       Spacer(modifier = Modifier.height(3.dp))
       Box(contentAlignment = Alignment.CenterStart) {
@@ -446,7 +436,7 @@ private fun ByokInlineInputRow(
           Text(
             text = placeholder,
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-            color = ByokTextSecondary.copy(alpha = 0.45f),
+            color = palette.settingsTextSecondary.copy(alpha = 0.55f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
@@ -459,9 +449,9 @@ private fun ByokInlineInputRow(
           textStyle =
             MaterialTheme.typography.bodyLarge.copy(
               fontSize = 15.sp,
-              color = ByokTextPrimary,
+              color = palette.settingsTextPrimary,
             ),
-          cursorBrush = SolidColor(ByokTextPrimary),
+          cursorBrush = SolidColor(palette.settingsTextPrimary),
           modifier = Modifier.fillMaxWidth().testTag(testTag),
         )
       }

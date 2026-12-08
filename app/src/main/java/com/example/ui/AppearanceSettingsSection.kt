@@ -2,6 +2,8 @@ package com.example.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,21 +18,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,34 +54,42 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Regular
+import com.adamglin.phosphoricons.regular.CaretDown
 import com.adamglin.phosphoricons.regular.Check
 import com.adamglin.phosphoricons.regular.Plus
+import com.adamglin.phosphoricons.regular.Sun
 import com.adamglin.phosphoricons.regular.TextAa
 import com.adamglin.phosphoricons.regular.Trash
 import com.example.R
 import com.example.ui.theme.AppFontManager
+import com.example.ui.theme.AppThemeManager
+import com.example.ui.theme.AppThemeMode
+import com.example.ui.theme.ReversXThemeTokens
 
-private val AppearanceCardSurface = Color(0xFF212121)
-private val AppearanceBadgeSurface = Color(0xFF2F2F32)
-private val AppearanceDivider = Color(0xFF000000)
-private val AppearanceTextPrimary = Color(0xFFFFFFFF)
-private val AppearanceTextSecondary = Color(0xFF9E9EA2)
-private val AppearanceIconTint = Color(0xFFF2F2F2)
 private val AppearanceErrorText = Color(0xFFFF6B6B)
 
 @Composable
-internal fun AppearanceSettingsContent(
-  amoledBlack: Boolean,
-  onAmoledBlackChange: (Boolean) -> Unit,
-) {
+internal fun AppearanceSettingsContent() {
   val context = LocalContext.current
   LaunchedEffect(context) {
     AppFontManager.ensureInitialized(context)
+    AppThemeManager.ensureInitialized(context)
   }
 
+  val palette = ReversXThemeTokens.colors
   val fontState by AppFontManager.state.collectAsStateWithLifecycle()
+  val themeMode by AppThemeManager.themeMode.collectAsStateWithLifecycle()
   val invalidFontMessage = stringResource(R.string.settings_appearance_font_invalid)
   val failedFontMessage = stringResource(R.string.settings_appearance_font_failed)
+
+  var isThemeMenuExpanded by remember { mutableStateOf(false) }
+  var themeDropdownWidthPx by remember { mutableIntStateOf(0) }
+  val themeCaretRotation by
+    animateFloatAsState(
+      targetValue = if (isThemeMenuExpanded) 180f else 0f,
+      label = "appearance_theme_caret",
+    )
+  val density = LocalDensity.current
 
   val fontPickerLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -89,34 +107,122 @@ internal fun AppearanceSettingsContent(
     modifier = Modifier.fillMaxWidth().testTag("appearance_settings_content"),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    // AMOLED Toggle Card
+    // Theme Dropdown Card
     Surface(
       shape = RoundedCornerShape(24.dp),
-      color = AppearanceCardSurface,
+      color = palette.settingsCard,
       modifier = Modifier.fillMaxWidth(),
     ) {
-      Row(
-        modifier =
-          Modifier.fillMaxWidth()
-            .clickable { onAmoledBlackChange(!amoledBlack) }
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-      ) {
-        Text(
-          text = stringResource(R.string.settings_appearance_amoled),
-          style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-          color = AppearanceTextPrimary,
-          modifier = Modifier.weight(1f),
-        )
-        Switch(checked = amoledBlack, onCheckedChange = onAmoledBlackChange)
+      Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+          modifier =
+            Modifier.fillMaxWidth()
+              .minimumInteractiveComponentSize()
+              .onGloballyPositioned { coordinates ->
+                themeDropdownWidthPx = coordinates.size.width
+              }
+              .clickable(role = Role.DropdownList) {
+                isThemeMenuExpanded = !isThemeMenuExpanded
+              }
+              .padding(horizontal = 18.dp, vertical = 14.dp)
+              .testTag("appearance_theme_dropdown_trigger"),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Icon(
+            imageVector = PhosphorIcons.Regular.Sun,
+            contentDescription = null,
+            tint = palette.settingsIconTint,
+            modifier = Modifier.size(20.dp),
+          )
+          Spacer(modifier = Modifier.width(14.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.settings_appearance_theme),
+              style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.Medium,
+              ),
+              color = palette.settingsTextPrimary,
+            )
+            Spacer(modifier = Modifier.height(1.dp))
+            Text(
+              text = themeModeLabel(themeMode),
+              style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+              color = palette.settingsTextSecondary,
+            )
+          }
+          Spacer(modifier = Modifier.width(8.dp))
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+              Modifier.width(24.dp)
+                .height(32.dp)
+                .clip(RoundedCornerShape(50))
+                .background(palette.settingsBadge),
+          ) {
+            Icon(
+              imageVector = PhosphorIcons.Regular.CaretDown,
+              contentDescription = null,
+              tint = palette.settingsTextPrimary,
+              modifier = Modifier.size(13.dp).rotate(themeCaretRotation),
+            )
+          }
+        }
+
+        DropdownMenu(
+          expanded = isThemeMenuExpanded,
+          onDismissRequest = { isThemeMenuExpanded = false },
+          shape = RoundedCornerShape(18.dp),
+          containerColor = palette.settingsCard,
+          border = BorderStroke(0.8.dp, palette.settingsDropdownBorder),
+          modifier =
+            Modifier.then(
+              if (themeDropdownWidthPx > 0) {
+                Modifier.width(with(density) { themeDropdownWidthPx.toDp() })
+              } else {
+                Modifier.fillMaxWidth()
+              },
+            )
+              .testTag("appearance_theme_dropdown_menu"),
+        ) {
+          AppThemeMode.entries.forEach { mode ->
+            val selected = mode == themeMode
+            DropdownMenuItem(
+              text = {
+                Text(
+                  text = themeModeLabel(mode),
+                  style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 15.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                  ),
+                  color = palette.settingsTextPrimary,
+                )
+              },
+              trailingIcon = {
+                if (selected) {
+                  Icon(
+                    imageVector = PhosphorIcons.Regular.Check,
+                    contentDescription = null,
+                    tint = palette.settingsTextPrimary,
+                    modifier = Modifier.size(16.dp),
+                  )
+                }
+              },
+              onClick = {
+                isThemeMenuExpanded = false
+                AppThemeManager.setThemeMode(context, mode)
+              },
+              modifier = Modifier.testTag("appearance_theme_${mode.storageValue}"),
+            )
+          }
+        }
       }
     }
 
     // Font Option Card
     Surface(
       shape = RoundedCornerShape(24.dp),
-      color = AppearanceCardSurface,
+      color = palette.settingsCard,
       modifier = Modifier.fillMaxWidth(),
     ) {
       Column(modifier = Modifier.fillMaxWidth()) {
@@ -130,7 +236,7 @@ internal fun AppearanceSettingsContent(
           Icon(
             imageVector = PhosphorIcons.Regular.TextAa,
             contentDescription = null,
-            tint = AppearanceIconTint,
+            tint = palette.settingsIconTint,
             modifier = Modifier.size(20.dp),
           )
           Spacer(modifier = Modifier.width(14.dp))
@@ -141,7 +247,7 @@ internal fun AppearanceSettingsContent(
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.Medium,
               ),
-              color = AppearanceTextPrimary,
+              color = palette.settingsTextPrimary,
             )
             Spacer(modifier = Modifier.height(1.dp))
             Text(
@@ -149,7 +255,7 @@ internal fun AppearanceSettingsContent(
                 fontState.activeFontDisplayName
                   ?: stringResource(R.string.settings_appearance_system_font),
               style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-              color = AppearanceTextSecondary,
+              color = palette.settingsTextSecondary,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
@@ -157,7 +263,7 @@ internal fun AppearanceSettingsContent(
           Spacer(modifier = Modifier.width(8.dp))
           Surface(
             shape = RoundedCornerShape(50),
-            color = AppearanceBadgeSurface,
+            color = palette.settingsBadge,
             modifier =
               Modifier.minimumInteractiveComponentSize()
                 .clip(RoundedCornerShape(50))
@@ -175,7 +281,7 @@ internal fun AppearanceSettingsContent(
               Icon(
                 imageVector = PhosphorIcons.Regular.Plus,
                 contentDescription = null,
-                tint = AppearanceTextPrimary,
+                tint = palette.settingsTextPrimary,
                 modifier = Modifier.size(14.dp),
               )
               Text(
@@ -184,13 +290,13 @@ internal fun AppearanceSettingsContent(
                   fontSize = 13.sp,
                   fontWeight = FontWeight.Medium,
                 ),
-                color = AppearanceTextPrimary,
+                color = palette.settingsTextPrimary,
               )
             }
           }
         }
 
-        HorizontalDivider(color = AppearanceDivider, thickness = 0.8.dp)
+        HorizontalDivider(color = palette.settingsDivider, thickness = 0.8.dp)
 
         val isSystemSelected = fontState.activeFontFileName == null
         Row(
@@ -211,14 +317,14 @@ internal fun AppearanceSettingsContent(
               fontSize = 15.sp,
               fontWeight = if (isSystemSelected) FontWeight.SemiBold else FontWeight.Normal,
             ),
-            color = AppearanceTextPrimary,
+            color = palette.settingsTextPrimary,
             modifier = Modifier.weight(1f),
           )
           if (isSystemSelected) {
             Icon(
               imageVector = PhosphorIcons.Regular.Check,
               contentDescription = null,
-              tint = AppearanceTextPrimary,
+              tint = palette.settingsTextPrimary,
               modifier = Modifier.size(18.dp),
             )
           }
@@ -226,7 +332,7 @@ internal fun AppearanceSettingsContent(
 
         val deleteFontDesc = stringResource(R.string.settings_appearance_cd_delete_font)
         fontState.importedFonts.forEach { option ->
-          HorizontalDivider(color = AppearanceDivider, thickness = 0.8.dp)
+          HorizontalDivider(color = palette.settingsDivider, thickness = 0.8.dp)
           val isSelected = fontState.activeFontFileName == option.storedFileName
           Row(
             modifier =
@@ -247,7 +353,7 @@ internal fun AppearanceSettingsContent(
                   fontSize = 15.sp,
                   fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                 ),
-                color = AppearanceTextPrimary,
+                color = palette.settingsTextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
@@ -255,7 +361,7 @@ internal fun AppearanceSettingsContent(
               Text(
                 text = option.originalFileName,
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
-                color = AppearanceTextSecondary,
+                color = palette.settingsTextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
@@ -264,7 +370,7 @@ internal fun AppearanceSettingsContent(
               Icon(
                 imageVector = PhosphorIcons.Regular.Check,
                 contentDescription = null,
-                tint = AppearanceTextPrimary,
+                tint = palette.settingsTextPrimary,
                 modifier = Modifier.size(18.dp),
               )
               Spacer(modifier = Modifier.width(4.dp))
@@ -284,7 +390,7 @@ internal fun AppearanceSettingsContent(
               Icon(
                 imageVector = PhosphorIcons.Regular.Trash,
                 contentDescription = null,
-                tint = AppearanceTextSecondary,
+                tint = palette.settingsTextSecondary,
                 modifier = Modifier.size(16.dp),
               )
             }
@@ -303,3 +409,11 @@ internal fun AppearanceSettingsContent(
     }
   }
 }
+
+@Composable
+private fun themeModeLabel(mode: AppThemeMode): String =
+  when (mode) {
+    AppThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
+    AppThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
+    AppThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
+  }

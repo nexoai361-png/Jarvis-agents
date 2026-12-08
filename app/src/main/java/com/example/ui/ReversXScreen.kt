@@ -137,8 +137,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
 import com.example.ui.theme.PlusAccent
 import com.example.ui.theme.PlusIconAccent
+import com.example.ui.theme.ReversXThemeTokens
 import com.example.ui.theme.SourceCodeProFontFamily
-import com.example.ui.theme.TempActiveSurface
 import com.example.ui.theme.VoiceGradientEnd
 import com.example.ui.theme.VoiceGradientStart
 import kotlinx.coroutines.channels.Channel
@@ -526,13 +526,14 @@ private fun TopActionBar(
 
     Spacer(modifier = Modifier.weight(1f))
 
+    val palette = ReversXThemeTokens.colors
     Surface(
       shape = CircleShape,
-      color = if (isTemporaryChat) TempActiveSurface else MaterialTheme.colorScheme.surface,
+      color = if (isTemporaryChat) palette.tempActiveSurface else MaterialTheme.colorScheme.surface,
       border =
         BorderStroke(
           0.5.dp,
-          if (isTemporaryChat) PlusIconAccent.copy(alpha = 0.6f)
+          if (isTemporaryChat) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
           else MaterialTheme.colorScheme.outline,
         ),
       modifier =
@@ -545,7 +546,7 @@ private fun TopActionBar(
     ) {
       Box(contentAlignment = Alignment.Center) {
         TemporaryChatIcon(
-          color = if (isTemporaryChat) PlusAccent else MaterialTheme.colorScheme.onBackground,
+          color = if (isTemporaryChat) palette.accentText else MaterialTheme.colorScheme.onBackground,
           modifier = Modifier.size(20.dp),
         )
       }
@@ -559,14 +560,15 @@ private fun AttachmentChip(
   isPhoto: Boolean,
   onRemove: () -> Unit,
 ) {
+  val palette = ReversXThemeTokens.colors
   val removeDesc = stringResource(R.string.cd_remove_attachment)
   Row(
     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
   ) {
     Surface(
       shape = RoundedCornerShape(50),
-      color = Color(0xFF1A1A20),
-      border = BorderStroke(0.5.dp, Color(0xFF2D2D36)),
+      color = palette.holdDropdownSurface,
+      border = BorderStroke(0.5.dp, palette.holdDropdownBorder),
     ) {
       Row(
         modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
@@ -577,7 +579,7 @@ private fun AttachmentChip(
           imageVector =
             if (isPhoto) PhosphorIcons.Regular.Images else PhosphorIcons.Regular.FileText,
           contentDescription = null,
-          tint = PlusIconAccent,
+          tint = MaterialTheme.colorScheme.primary,
           modifier = Modifier.size(14.dp),
         )
         Text(
@@ -636,10 +638,11 @@ private fun ComposerBar(
     plusRotationController.animateTo(if (isAddMenuExpanded) 45f else 0f)
   }
 
+  val palette = ReversXThemeTokens.colors
   Surface(
     shape = RoundedCornerShape(16.dp),
-    color = Color(0xFF212121),
-    border = BorderStroke(0.75.dp, Color(0xFF2F2F32)),
+    color = palette.composerSurface,
+    border = BorderStroke(0.75.dp, palette.composerBorder),
     modifier =
       Modifier.fillMaxWidth()
         .padding(horizontal = 8.dp)
@@ -657,7 +660,7 @@ private fun ComposerBar(
           },
     ) {
       val textScrollState = rememberScrollState()
-      val composerSurfaceColor = Color(0xFF212121)
+      val composerSurfaceColor = palette.composerSurface
       Box(
         modifier =
           Modifier.fillMaxWidth()
@@ -776,7 +779,7 @@ private fun ComposerBar(
           modifier =
             Modifier.size(36.dp)
               .clip(CircleShape)
-              .background(if (isAddMenuExpanded) Color(0xFF333336) else Color.Transparent)
+              .background(if (isAddMenuExpanded) palette.composerPlusActive else Color.Transparent)
               .clickable(role = Role.Button, onClick = onToggleAddMenu)
               .semantics {
                 contentDescription = addDesc
@@ -786,7 +789,7 @@ private fun ComposerBar(
           Icon(
             imageVector = PhosphorIcons.Regular.Plus,
             contentDescription = null,
-            tint = if (isAddMenuExpanded) PlusAccent else MaterialTheme.colorScheme.onBackground,
+            tint = if (isAddMenuExpanded) palette.accentText else MaterialTheme.colorScheme.onBackground,
             modifier =
               Modifier.size(19.dp).graphicsLayer {
                 rotationZ = plusRotationController.value
@@ -810,7 +813,7 @@ private fun ComposerBar(
           Icon(
             imageVector = PhosphorIcons.Regular.Microphone,
             contentDescription = null,
-            tint = if (isVoiceActive) PlusIconAccent else MaterialTheme.colorScheme.onBackground,
+            tint = if (isVoiceActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.size(18.dp),
           )
         }
@@ -961,13 +964,14 @@ private fun HeldUserMessageOverlay(
             .width(0.dp)
             .height(bubbleHeightDp),
       ) {
+        val palette = ReversXThemeTokens.colors
         DropdownMenu(
           expanded = true,
           onDismissRequest = onDismiss,
           offset = DpOffset(0.dp, 8.dp),
           shape = RoundedCornerShape(16.dp),
-          containerColor = Color(0xFF1A1A20),
-          border = BorderStroke(0.5.dp, Color(0xFF2D2D36)),
+          containerColor = palette.holdDropdownSurface,
+          border = BorderStroke(0.5.dp, palette.holdDropdownBorder),
           modifier = Modifier.testTag("user_message_hold_dropdown"),
         ) {
           DropdownMenuItem(
@@ -1022,6 +1026,7 @@ private fun ComposerPlusBottomSheet(
   onSelectWebMode: () -> Unit,
   onSelectWriteMode: () -> Unit,
 ) {
+  val palette = ReversXThemeTokens.colors
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
 
   ModalBottomSheet(
@@ -1029,12 +1034,12 @@ private fun ComposerPlusBottomSheet(
     sheetState = sheetState,
     sheetMaxWidth = Dp.Unspecified,
     shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-    containerColor = Color(0xFF000000),
-    contentColor = Color(0xFFFFFFFF),
+    containerColor = palette.plusSheetContainer,
+    contentColor = palette.settingsTextPrimary,
     scrimColor = Color.Black.copy(alpha = 0.72f),
     dragHandle = {
       BottomSheetDefaults.DragHandle(
-        color = Color(0xFF4A4A4E),
+        color = palette.dragHandleColor,
         width = 40.dp,
         height = 4.dp,
       )
@@ -1068,41 +1073,37 @@ private fun ComposerPlusBottomSheet(
         )
       }
 
-      Spacer(modifier = Modifier.height(12.dp))
+      HorizontalDivider(
+        color = palette.plusSheetDivider,
+        thickness = 0.8.dp,
+        modifier = Modifier.padding(vertical = 14.dp),
+      )
 
-      Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = Color(0xFF212121),
+      Column(
         modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
       ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-          DropdownToolRow(
-            icon = PhosphorIcons.Regular.Image,
-            iconTint = PlusIconAccent,
-            title = stringResource(R.string.action_create_image),
-            subtitle = stringResource(R.string.dropdown_subtitle_image),
-            onClick = onSelectImageMode,
-            testTag = "dropdown_create_image",
-          )
-          HorizontalDivider(color = Color(0xFF000000), thickness = 0.8.dp)
-          DropdownToolRow(
-            icon = PhosphorIcons.Regular.Globe,
-            iconTint = Color(0xFF67E8F9),
-            title = stringResource(R.string.action_search_web),
-            subtitle = stringResource(R.string.dropdown_subtitle_web),
-            onClick = onSelectWebMode,
-            testTag = "dropdown_search_web",
-          )
-          HorizontalDivider(color = Color(0xFF000000), thickness = 0.8.dp)
-          DropdownToolRow(
-            icon = PhosphorIcons.Regular.Pencil,
-            iconTint = Color(0xFFF2F2F2),
-            title = stringResource(R.string.action_write_or_edit),
-            subtitle = stringResource(R.string.dropdown_subtitle_write),
-            onClick = onSelectWriteMode,
-            testTag = "dropdown_write_edit",
-          )
-        }
+        DropdownToolRow(
+          icon = PhosphorIcons.Regular.Image,
+          iconTint = MaterialTheme.colorScheme.primary,
+          title = stringResource(R.string.action_create_image),
+          onClick = onSelectImageMode,
+          testTag = "dropdown_create_image",
+        )
+        DropdownToolRow(
+          icon = PhosphorIcons.Regular.Globe,
+          iconTint = if (palette.isDark) Color(0xFF67E8F9) else Color(0xFF0284C7),
+          title = stringResource(R.string.action_search_web),
+          onClick = onSelectWebMode,
+          testTag = "dropdown_search_web",
+        )
+        DropdownToolRow(
+          icon = PhosphorIcons.Regular.Pencil,
+          iconTint = palette.settingsIconTint,
+          title = stringResource(R.string.action_write_or_edit),
+          onClick = onSelectWriteMode,
+          testTag = "dropdown_write_edit",
+        )
       }
     }
   }
@@ -1116,9 +1117,10 @@ private fun DropdownTileButton(
   testTag: String,
   modifier: Modifier = Modifier,
 ) {
+  val palette = ReversXThemeTokens.colors
   Surface(
     shape = RoundedCornerShape(18.dp),
-    color = Color(0xFF212121),
+    color = palette.plusTileSurface,
     modifier =
       modifier
         .clip(RoundedCornerShape(18.dp))
@@ -1133,7 +1135,7 @@ private fun DropdownTileButton(
       Icon(
         imageVector = icon,
         contentDescription = null,
-        tint = Color(0xFFF2F2F2),
+        tint = palette.settingsIconTint,
         modifier = Modifier.size(20.dp),
       )
       Text(
@@ -1142,7 +1144,7 @@ private fun DropdownTileButton(
           fontSize = 12.5.sp,
           fontWeight = FontWeight.Medium,
         ),
-        color = Color(0xFFFFFFFF),
+        color = palette.settingsTextPrimary,
       )
     }
   }
@@ -1153,22 +1155,23 @@ private fun DropdownToolRow(
   icon: ImageVector,
   iconTint: Color,
   title: String,
-  subtitle: String,
   onClick: () -> Unit,
   testTag: String,
 ) {
+  val palette = ReversXThemeTokens.colors
   Row(
     modifier =
       Modifier.fillMaxWidth()
+        .clip(RoundedCornerShape(12.dp))
         .clickable(role = Role.Button, onClick = onClick)
-        .padding(horizontal = 16.dp, vertical = 12.dp)
+        .padding(horizontal = 10.dp, vertical = 10.dp)
         .testTag(testTag),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     Surface(
       shape = CircleShape,
-      color = Color(0xFF2F2F32),
+      color = palette.plusTileSurface,
       modifier = Modifier.size(34.dp),
     ) {
       Box(contentAlignment = Alignment.Center) {
@@ -1180,21 +1183,15 @@ private fun DropdownToolRow(
         )
       }
     }
-    Column(modifier = Modifier.weight(1f)) {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.bodyMedium.copy(
-          fontSize = 14.5.sp,
-          fontWeight = FontWeight.Medium,
-        ),
-        color = Color(0xFFFFFFFF),
-      )
-      Text(
-        text = subtitle,
-        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
-        color = Color(0xFF9E9EA2),
-      )
-    }
+    Text(
+      text = title,
+      style = MaterialTheme.typography.bodyMedium.copy(
+        fontSize = 14.5.sp,
+        fontWeight = FontWeight.Medium,
+      ),
+      color = palette.settingsTextPrimary,
+      modifier = Modifier.weight(1f),
+    )
   }
 }
 
@@ -1214,15 +1211,16 @@ private fun resolveDisplayName(context: Context, uri: Uri): String? {
 
 @Composable
 private fun StatusPill(text: String) {
+  val palette = ReversXThemeTokens.colors
   Surface(
     shape = CircleShape,
-    color = TempActiveSurface,
-    border = BorderStroke(0.5.dp, PlusIconAccent.copy(alpha = 0.4f)),
+    color = palette.tempActiveSurface,
+    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
   ) {
     Text(
       text = text,
       style = MaterialTheme.typography.labelLarge,
-      color = PlusAccent,
+      color = palette.accentText,
       modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
     )
   }

@@ -67,6 +67,7 @@ import com.adamglin.phosphoricons.regular.Pencil
 import com.adamglin.phosphoricons.regular.SlidersHorizontal
 import com.adamglin.phosphoricons.regular.X
 import com.example.R
+import com.example.ui.theme.ReversXThemeTokens
 
 private enum class SettingsSubPage {
   MAIN,
@@ -75,24 +76,17 @@ private enum class SettingsSubPage {
   APPEARANCE,
 }
 
-private val PopupContainerColor = Color(0xFF000000)
-private val CardSurfaceColor = Color(0xFF212121)
 private val AvatarGreenColor = Color(0xFF3E7B27)
-private val BadgeCircleColor = Color(0xFF2F2F32)
-private val CardDividerColor = Color(0xFF000000)
-private val PopupTextPrimary = Color(0xFFFFFFFF)
-private val PopupTextSecondary = Color(0xFF9E9EA2)
-private val PopupIconTint = Color(0xFFF2F2F2)
 
 @Composable
 internal fun SettingsScreen(
   onDismiss: () -> Unit,
   onUpgradePlusClick: () -> Unit,
 ) {
+  val palette = ReversXThemeTokens.colors
   var currentPage by remember { mutableStateOf(SettingsSubPage.MAIN) }
   var hapticsEnabled by remember { mutableStateOf(true) }
   var startTempChat by remember { mutableStateOf(false) }
-  var amoledBlack by remember { mutableStateOf(true) }
   var savedApiKey by remember { mutableStateOf("") }
   var draftApiKey by remember { mutableStateOf("") }
   var selectedProvider by remember { mutableStateOf(ByokProvider.OPENAI) }
@@ -115,7 +109,7 @@ internal fun SettingsScreen(
   Box(
     modifier =
       Modifier.fillMaxSize()
-        .background(PopupContainerColor)
+        .background(palette.settingsContainer)
         .statusBarsPadding()
         .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
         .testTag("settings_full_screen"),
@@ -149,7 +143,7 @@ internal fun SettingsScreen(
               if (currentPage == SettingsSubPage.MAIN) PhosphorIcons.Regular.X
               else PhosphorIcons.Regular.ArrowLeft,
             contentDescription = null,
-            tint = PopupTextPrimary,
+            tint = palette.settingsTextPrimary,
             modifier = Modifier.size(20.dp),
           )
         }
@@ -166,11 +160,12 @@ internal fun SettingsScreen(
             fontSize = 19.sp,
             fontWeight = FontWeight.SemiBold,
           ),
-          color = PopupTextPrimary,
+          color = palette.settingsTextPrimary,
         )
       }
 
       val settingsScrollState = rememberScrollState()
+      val containerBg = palette.settingsContainer
       Column(
         modifier =
           Modifier.fillMaxWidth()
@@ -187,8 +182,8 @@ internal fun SettingsScreen(
                 drawRect(
                   brush =
                     Brush.verticalGradient(
-                      0.0f to PopupContainerColor.copy(alpha = topAlpha),
-                      0.55f to PopupContainerColor.copy(alpha = 0.70f * topAlpha),
+                      0.0f to containerBg.copy(alpha = topAlpha),
+                      0.55f to containerBg.copy(alpha = 0.70f * topAlpha),
                       1.0f to Color.Transparent,
                       startY = 0f,
                       endY = fogHeightPx,
@@ -204,8 +199,8 @@ internal fun SettingsScreen(
                   brush =
                     Brush.verticalGradient(
                       0.0f to Color.Transparent,
-                      0.45f to PopupContainerColor.copy(alpha = 0.70f * bottomAlpha),
-                      1.0f to PopupContainerColor.copy(alpha = bottomAlpha),
+                      0.45f to containerBg.copy(alpha = 0.70f * bottomAlpha),
+                      1.0f to containerBg.copy(alpha = bottomAlpha),
                       startY = startY,
                       endY = size.height,
                     ),
@@ -229,7 +224,7 @@ internal fun SettingsScreen(
 
             Surface(
               shape = RoundedCornerShape(24.dp),
-              color = CardSurfaceColor,
+              color = palette.settingsCard,
               modifier = Modifier.fillMaxWidth(),
             ) {
               Column(modifier = Modifier.fillMaxWidth()) {
@@ -240,7 +235,7 @@ internal fun SettingsScreen(
                   onClick = { currentPage = SettingsSubPage.GENERAL },
                 )
                 HorizontalDivider(
-                  color = CardDividerColor,
+                  color = palette.settingsDivider,
                   thickness = 0.8.dp,
                 )
                 SettingsGroupRow(
@@ -253,7 +248,7 @@ internal fun SettingsScreen(
                   },
                 )
                 HorizontalDivider(
-                  color = CardDividerColor,
+                  color = palette.settingsDivider,
                   thickness = 0.8.dp,
                 )
                 SettingsGroupRow(
@@ -269,7 +264,7 @@ internal fun SettingsScreen(
           SettingsSubPage.GENERAL -> {
             Surface(
               shape = RoundedCornerShape(24.dp),
-              color = CardSurfaceColor,
+              color = palette.settingsCard,
               modifier = Modifier.fillMaxWidth(),
             ) {
               Column(modifier = Modifier.fillMaxWidth()) {
@@ -278,7 +273,7 @@ internal fun SettingsScreen(
                   checked = hapticsEnabled,
                   onCheckedChange = { hapticsEnabled = it },
                 )
-                HorizontalDivider(color = CardDividerColor, thickness = 0.8.dp)
+                HorizontalDivider(color = palette.settingsDivider, thickness = 0.8.dp)
                 SettingsToggleRow(
                   label = stringResource(R.string.settings_general_temp_default),
                   checked = startTempChat,
@@ -315,10 +310,7 @@ internal fun SettingsScreen(
           }
 
           SettingsSubPage.APPEARANCE -> {
-            AppearanceSettingsContent(
-              amoledBlack = amoledBlack,
-              onAmoledBlackChange = { amoledBlack = it },
-            )
+            AppearanceSettingsContent()
           }
         }
       }
@@ -328,9 +320,10 @@ internal fun SettingsScreen(
 
 @Composable
 private fun SettingsProfileHeaderCard() {
+  val palette = ReversXThemeTokens.colors
   Surface(
     shape = RoundedCornerShape(28.dp),
-    color = CardSurfaceColor,
+    color = palette.settingsCard,
     modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
@@ -361,13 +354,13 @@ private fun SettingsProfileHeaderCard() {
             Modifier.size(20.dp)
               .align(Alignment.BottomEnd)
               .clip(CircleShape)
-              .background(BadgeCircleColor)
-              .border(BorderStroke(1.5.dp, CardSurfaceColor), CircleShape),
+              .background(palette.settingsBadge)
+              .border(BorderStroke(1.5.dp, palette.settingsCard), CircleShape),
         ) {
           Icon(
             imageVector = PhosphorIcons.Regular.Pencil,
             contentDescription = null,
-            tint = PopupTextPrimary,
+            tint = palette.settingsTextPrimary,
             modifier = Modifier.size(10.dp),
           )
         }
@@ -382,7 +375,7 @@ private fun SettingsProfileHeaderCard() {
             fontSize = 17.sp,
             fontWeight = FontWeight.Medium,
           ),
-          color = PopupTextPrimary,
+          color = palette.settingsTextPrimary,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -390,7 +383,7 @@ private fun SettingsProfileHeaderCard() {
         Text(
           text = stringResource(R.string.settings_profile_email),
           style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
-          color = PopupTextSecondary,
+          color = palette.settingsTextSecondary,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -404,12 +397,12 @@ private fun SettingsProfileHeaderCard() {
           Modifier.width(24.dp)
             .height(32.dp)
             .clip(RoundedCornerShape(50))
-            .background(BadgeCircleColor),
+            .background(palette.settingsBadge),
       ) {
         Icon(
           imageVector = PhosphorIcons.Regular.CaretDown,
           contentDescription = null,
-          tint = PopupTextPrimary,
+          tint = palette.settingsTextPrimary,
           modifier = Modifier.size(13.dp),
         )
       }
@@ -422,9 +415,10 @@ private fun SettingsSinglePillButton(
   onClick: () -> Unit,
   testTag: String,
 ) {
+  val palette = ReversXThemeTokens.colors
   Surface(
     shape = RoundedCornerShape(28.dp),
-    color = CardSurfaceColor,
+    color = palette.settingsCard,
     modifier =
       Modifier.fillMaxWidth()
         .minimumInteractiveComponentSize()
@@ -437,7 +431,7 @@ private fun SettingsSinglePillButton(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       SparkleIcon(
-        color = PopupIconTint,
+        color = palette.settingsIconTint,
         modifier = Modifier.size(18.dp),
       )
       Spacer(modifier = Modifier.width(14.dp))
@@ -447,7 +441,7 @@ private fun SettingsSinglePillButton(
           fontSize = 15.5.sp,
           fontWeight = FontWeight.Medium,
         ),
-        color = PopupTextPrimary,
+        color = palette.settingsTextPrimary,
       )
     }
   }
@@ -460,6 +454,7 @@ private fun SettingsGroupRow(
   testTag: String,
   onClick: () -> Unit,
 ) {
+  val palette = ReversXThemeTokens.colors
   Row(
     modifier =
       Modifier.fillMaxWidth()
@@ -472,7 +467,7 @@ private fun SettingsGroupRow(
     Icon(
       imageVector = icon,
       contentDescription = null,
-      tint = PopupIconTint,
+      tint = palette.settingsIconTint,
       modifier = Modifier.size(20.dp),
     )
     Spacer(modifier = Modifier.width(14.dp))
@@ -482,7 +477,7 @@ private fun SettingsGroupRow(
         fontSize = 15.5.sp,
         fontWeight = FontWeight.Medium,
       ),
-      color = PopupTextPrimary,
+      color = palette.settingsTextPrimary,
     )
   }
 }
@@ -493,6 +488,7 @@ private fun SettingsToggleRow(
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
 ) {
+  val palette = ReversXThemeTokens.colors
   Row(
     modifier =
       Modifier.fillMaxWidth()
@@ -504,7 +500,7 @@ private fun SettingsToggleRow(
     Text(
       text = label,
       style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-      color = PopupTextPrimary,
+      color = palette.settingsTextPrimary,
       modifier = Modifier.weight(1f),
     )
     Switch(checked = checked, onCheckedChange = onCheckedChange)

@@ -93,14 +93,9 @@ import com.adamglin.phosphoricons.regular.PushPinSlash
 import com.adamglin.phosphoricons.regular.Trash
 import com.adamglin.phosphoricons.regular.X
 import com.example.R
-import com.example.ui.theme.DrawerActiveItem
-import com.example.ui.theme.DrawerSearchSurface
 import com.example.ui.theme.PlusIconAccent
-import com.example.ui.theme.PureBlack
-import com.example.ui.theme.SidebarBackground
+import com.example.ui.theme.ReversXThemeTokens
 import com.example.ui.theme.SidebarChatBlue
-import com.example.ui.theme.SurfaceElevated
-import com.example.ui.theme.SurfaceOutline
 
 @Composable
 internal fun ReversXDrawerContent(
@@ -138,10 +133,12 @@ internal fun ReversXDrawerContent(
       }
     }
 
+  val palette = ReversXThemeTokens.colors
+  val sidebarBg = palette.sidebarBackground
   val recentsListState = rememberLazyListState()
 
   ModalDrawerSheet(
-    drawerContainerColor = PureBlack,
+    drawerContainerColor = sidebarBg,
     drawerContentColor = MaterialTheme.colorScheme.onBackground,
     modifier = Modifier.width(320.dp),
   ) {
@@ -150,7 +147,7 @@ internal fun ReversXDrawerContent(
         modifier =
           Modifier.fillMaxHeight()
             .fillMaxWidth()
-            .background(PureBlack)
+            .background(sidebarBg)
             .statusBarsPadding()
             .navigationBarsPadding(),
       ) {
@@ -211,8 +208,8 @@ internal fun ReversXDrawerContent(
                 drawRect(
                   brush =
                     Brush.verticalGradient(
-                      0.0f to PureBlack.copy(alpha = topAlpha),
-                      0.55f to PureBlack.copy(alpha = 0.68f * topAlpha),
+                      0.0f to sidebarBg.copy(alpha = topAlpha),
+                      0.55f to sidebarBg.copy(alpha = 0.68f * topAlpha),
                       1.0f to Color.Transparent,
                       startY = 0f,
                       endY = fogHeightPx,
@@ -239,8 +236,8 @@ internal fun ReversXDrawerContent(
                   brush =
                     Brush.verticalGradient(
                       0.0f to Color.Transparent,
-                      0.45f to PureBlack.copy(alpha = 0.68f * bottomAlpha),
-                      1.0f to PureBlack.copy(alpha = bottomAlpha),
+                      0.45f to sidebarBg.copy(alpha = 0.68f * bottomAlpha),
+                      1.0f to sidebarBg.copy(alpha = bottomAlpha),
                       startY = startY,
                       endY = size.height,
                     ),
@@ -306,7 +303,7 @@ internal fun ReversXDrawerContent(
           Modifier.align(Alignment.CenterEnd)
             .fillMaxHeight()
             .width(0.8.dp)
-            .background(Color(0xFF28282C)),
+            .background(palette.sidebarRightBorder),
       )
     }
   }
@@ -357,8 +354,8 @@ private fun SidebarTopHeader(
 
     Surface(
       shape = CircleShape,
-      color = SurfaceElevated,
-      border = BorderStroke(0.5.dp, SurfaceOutline),
+      color = MaterialTheme.colorScheme.surface,
+      border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline),
       modifier =
         Modifier.minimumInteractiveComponentSize()
           .size(42.dp)
@@ -391,7 +388,7 @@ private fun SidebarSearchField(
 
   Surface(
     shape = RoundedCornerShape(50),
-    color = DrawerSearchSurface,
+    color = ReversXThemeTokens.colors.sidebarSearchSurface,
     border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline),
     modifier = modifier.fillMaxWidth().height(42.dp),
   ) {
@@ -538,6 +535,7 @@ private fun SidebarRecentRow(
   onRenameClick: () -> Unit,
   onPinClick: () -> Unit,
 ) {
+  val palette = ReversXThemeTokens.colors
   val deleteDesc = stringResource(R.string.sidebar_delete_chat)
   val haptics = LocalHapticFeedback.current
   var isContextMenuOpen by remember { mutableStateOf(false) }
@@ -548,7 +546,7 @@ private fun SidebarRecentRow(
         Modifier.fillMaxWidth()
           .minimumInteractiveComponentSize()
           .clip(RoundedCornerShape(10.dp))
-          .background(if (isSelected) DrawerActiveItem else Color.Transparent)
+          .background(if (isSelected) palette.sidebarActiveItem else Color.Transparent)
           .combinedClickable(
             role = Role.Button,
             onClick = onClick,
@@ -565,7 +563,7 @@ private fun SidebarRecentRow(
         Icon(
           imageVector = PhosphorIcons.Regular.PushPin,
           contentDescription = null,
-          tint = PlusIconAccent,
+          tint = MaterialTheme.colorScheme.primary,
           modifier = Modifier.size(14.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -606,8 +604,8 @@ private fun SidebarRecentRow(
       expanded = isContextMenuOpen,
       onDismissRequest = { isContextMenuOpen = false },
       shape = RoundedCornerShape(16.dp),
-      containerColor = SidebarBackground,
-      border = BorderStroke(0.5.dp, Color(0xFF2D2D36)),
+      containerColor = palette.sidebarDialogSurface,
+      border = BorderStroke(0.5.dp, palette.holdDropdownBorder),
       modifier = Modifier.testTag("chat_hold_dropdown_${item.id}"),
     ) {
       DropdownMenuItem(
@@ -688,11 +686,12 @@ private fun DeleteChatConfirmDialog(
   onConfirm: () -> Unit,
   onDismiss: () -> Unit,
 ) {
+  val palette = ReversXThemeTokens.colors
   AlertDialog(
     onDismissRequest = onDismiss,
-    containerColor = SidebarBackground,
-    titleContentColor = Color.White,
-    textContentColor = Color(0xFFA0A0AB),
+    containerColor = palette.sidebarDialogSurface,
+    titleContentColor = palette.settingsTextPrimary,
+    textContentColor = palette.settingsTextSecondary,
     shape = RoundedCornerShape(24.dp),
     title = {
       Text(
@@ -726,7 +725,7 @@ private fun DeleteChatConfirmDialog(
       ) {
         Text(
           text = stringResource(R.string.dialog_cancel),
-          color = Color.White,
+          color = palette.settingsTextPrimary,
           fontWeight = FontWeight.SemiBold,
         )
       }
@@ -740,6 +739,7 @@ private fun RenameChatDialog(
   onConfirm: (String) -> Unit,
   onDismiss: () -> Unit,
 ) {
+  val palette = ReversXThemeTokens.colors
   var textValue by remember(initialTitle) {
     mutableStateOf(
       TextFieldValue(
@@ -758,8 +758,8 @@ private fun RenameChatDialog(
 
   val customSelectionColors =
     TextSelectionColors(
-      handleColor = Color.White,
-      backgroundColor = Color(0xFF6B6B73),
+      handleColor = palette.settingsTextPrimary,
+      backgroundColor = palette.settingsBadge,
     )
 
   Dialog(
@@ -768,7 +768,7 @@ private fun RenameChatDialog(
   ) {
     Surface(
       shape = RoundedCornerShape(24.dp),
-      color = SidebarBackground,
+      color = palette.sidebarDialogSurface,
       modifier =
         Modifier.fillMaxWidth()
           .padding(horizontal = 20.dp)
@@ -793,18 +793,18 @@ private fun RenameChatDialog(
             },
             textStyle = MaterialTheme.typography.bodyLarge.copy(
               fontSize = 16.sp,
-              color = Color.White,
+              color = palette.settingsTextPrimary,
             ),
             shape = RoundedCornerShape(8.dp),
             colors =
               OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color.White,
-                unfocusedBorderColor = Color.White.copy(alpha = 0.85f),
-                focusedLabelColor = Color.White,
-                unfocusedLabelColor = Color.White,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                cursorColor = Color.White,
+                focusedBorderColor = palette.settingsTextPrimary,
+                unfocusedBorderColor = palette.settingsTextPrimary.copy(alpha = 0.7f),
+                focusedLabelColor = palette.settingsTextPrimary,
+                unfocusedLabelColor = palette.settingsTextSecondary,
+                focusedTextColor = palette.settingsTextPrimary,
+                unfocusedTextColor = palette.settingsTextPrimary,
+                cursorColor = palette.settingsTextPrimary,
                 focusedContainerColor = Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,
               ),
@@ -833,7 +833,7 @@ private fun RenameChatDialog(
           ) {
             Text(
               text = stringResource(R.string.dialog_cancel),
-              color = Color.White,
+              color = palette.settingsTextPrimary,
               fontWeight = FontWeight.SemiBold,
               fontSize = 14.sp,
             )
@@ -846,7 +846,7 @@ private fun RenameChatDialog(
           ) {
             Text(
               text = stringResource(R.string.chat_action_rename),
-              color = if (canRename) Color.White else Color(0xFF6B6B73),
+              color = if (canRename) palette.settingsTextPrimary else palette.settingsTextSecondary.copy(alpha = 0.5f),
               fontWeight = FontWeight.SemiBold,
               fontSize = 14.sp,
             )
@@ -906,8 +906,8 @@ private fun SidebarBottomBar(
 
     Surface(
       shape = CircleShape,
-      color = SurfaceElevated,
-      border = BorderStroke(0.5.dp, SurfaceOutline),
+      color = MaterialTheme.colorScheme.surface,
+      border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline),
       modifier =
         Modifier.minimumInteractiveComponentSize()
           .size(44.dp)
