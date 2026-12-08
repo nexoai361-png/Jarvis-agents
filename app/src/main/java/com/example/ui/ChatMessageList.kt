@@ -41,6 +41,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -67,6 +71,7 @@ import com.adamglin.phosphoricons.regular.SpeakerHigh
 import com.adamglin.phosphoricons.regular.ThumbsDown
 import com.adamglin.phosphoricons.regular.ThumbsUp
 import com.example.R
+import com.example.ui.theme.PureBlack
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -146,8 +151,69 @@ internal fun ChatMessageList(
 
   LazyColumn(
     state = listState,
-    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 18.dp),
-    modifier = modifier.fillMaxSize().testTag("chat_message_list"),
+    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 74.dp, bottom = 18.dp),
+    modifier =
+      modifier
+        .fillMaxSize()
+        .drawWithContent {
+          drawContent()
+          val fadeThresholdPx = 28.dp.toPx()
+          val topFogHeightPx = 88.dp.toPx()
+          val bottomFogHeightPx = 28.dp.toPx()
+
+          val firstIndex = listState.firstVisibleItemIndex
+          val firstOffset = listState.firstVisibleItemScrollOffset.toFloat()
+          val topAlpha =
+            if (firstIndex > 0) {
+              1f
+            } else {
+              (firstOffset / fadeThresholdPx).coerceIn(0f, 1f)
+            }
+          if (topAlpha > 0f) {
+            drawRect(
+              brush =
+                Brush.verticalGradient(
+                  0.0f to PureBlack.copy(alpha = topAlpha),
+                  0.52f to PureBlack.copy(alpha = 0.88f * topAlpha),
+                  0.80f to PureBlack.copy(alpha = 0.36f * topAlpha),
+                  1.0f to Color.Transparent,
+                  startY = 0f,
+                  endY = topFogHeightPx,
+                ),
+              size = Size(size.width, topFogHeightPx),
+            )
+          }
+
+          val layoutInfo = listState.layoutInfo
+          val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()
+          val hiddenBottomPx =
+            when {
+              lastVisible == null -> 0f
+              lastVisible.index < layoutInfo.totalItemsCount - 1 -> fadeThresholdPx
+              else ->
+                ((lastVisible.offset + lastVisible.size) - layoutInfo.viewportEndOffset)
+                  .toFloat()
+                  .coerceAtLeast(0f)
+            }
+          val bottomAlpha = (hiddenBottomPx / fadeThresholdPx).coerceIn(0f, 1f)
+          if (bottomAlpha > 0f) {
+            val startY = size.height - bottomFogHeightPx
+            drawRect(
+              brush =
+                Brush.verticalGradient(
+                  0.0f to Color.Transparent,
+                  0.35f to PureBlack.copy(alpha = 0.36f * bottomAlpha),
+                  0.75f to PureBlack.copy(alpha = 0.85f * bottomAlpha),
+                  1.0f to PureBlack.copy(alpha = bottomAlpha),
+                  startY = startY,
+                  endY = size.height,
+                ),
+              topLeft = Offset(0f, startY),
+              size = Size(size.width, bottomFogHeightPx),
+            )
+          }
+        }
+        .testTag("chat_message_list"),
   ) {
     items(
       items = messages,

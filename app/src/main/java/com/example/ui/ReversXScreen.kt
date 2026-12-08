@@ -43,10 +43,12 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -78,6 +80,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -243,13 +246,6 @@ fun ReversXScreen(
             .statusBarsPadding()
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
       ) {
-        TopActionBar(
-          isTemporaryChat = uiState.isTemporaryChat,
-          onMenuClick = { scope.launch { drawerState.open() } },
-          onGetPlusClick = { viewModel.onSetPlusSheetVisible(true) },
-          onTempChatClick = { viewModel.onToggleTemporaryChat() },
-        )
-
         Box(
           modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
@@ -276,7 +272,7 @@ fun ReversXScreen(
             Column(
               horizontalAlignment = Alignment.CenterHorizontally,
               verticalArrangement = Arrangement.spacedBy(8.dp),
-              modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+              modifier = Modifier.align(Alignment.TopCenter).padding(top = 76.dp),
             ) {
               AnimatedVisibility(
                 visible = uiState.isTemporaryChat,
@@ -297,9 +293,20 @@ fun ReversXScreen(
                   letterSpacing = (-0.8).sp,
                 ),
               color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-              modifier = Modifier.align(Alignment.Center).testTag("center_brand_title"),
+              modifier =
+                Modifier.align(Alignment.Center)
+                  .padding(top = 32.dp)
+                  .testTag("center_brand_title"),
             )
           }
+
+          TopActionBar(
+            isTemporaryChat = uiState.isTemporaryChat,
+            onMenuClick = { scope.launch { drawerState.open() } },
+            onGetPlusClick = { viewModel.onSetPlusSheetVisible(true) },
+            onTempChatClick = { viewModel.onToggleTemporaryChat() },
+            modifier = Modifier.align(Alignment.TopCenter),
+          )
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -489,12 +496,13 @@ private fun TopActionBar(
   onMenuClick: () -> Unit,
   onGetPlusClick: () -> Unit,
   onTempChatClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val menuDesc = stringResource(R.string.cd_menu)
   val tempChatDesc = stringResource(R.string.cd_temporary_chat)
 
   Row(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+    modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Surface(
@@ -679,57 +687,113 @@ private fun ComposerBar(
             keyboardController?.show()
           },
     ) {
+      val textScrollState = rememberScrollState()
+      val composerSurfaceColor = Color(0xFF141417)
       Box(
         modifier =
           Modifier.fillMaxWidth()
             .clipToBounds()
             .smoothExpandHeight(),
       ) {
-        BasicTextField(
-          value = query,
-          onValueChange = onQueryChange,
-          singleLine = false,
-          minLines = 1,
-          maxLines = 6,
-          textStyle =
-            MaterialTheme.typography.bodyLarge.copy(
-              color = MaterialTheme.colorScheme.onBackground,
-              fontSize = 16.sp,
-              lineHeight = 22.sp,
-            ),
-          cursorBrush = SolidColor(PlusIconAccent),
-          keyboardOptions =
-            KeyboardOptions(
-              capitalization = KeyboardCapitalization.Sentences,
-              imeAction = ImeAction.Default,
-            ),
+        Box(
           modifier =
             Modifier.fillMaxWidth()
-              .focusRequester(focusRequester)
-              .testTag("ask_reversx_input"),
-          decorationBox = { innerTextField ->
-            Box(
+              .heightIn(min = 58.dp, max = 156.dp)
+              .drawWithContent {
+                drawContent()
+                val scrollY = textScrollState.value.toFloat()
+                val maxScroll = textScrollState.maxValue.toFloat()
+                val fadeThresholdPx = 18.dp.toPx()
+                val topFogHeightPx = 28.dp.toPx()
+                val bottomFogHeightPx = 22.dp.toPx()
+                val bottomPadPx = 8.dp.toPx()
+
+                val topAlpha = (scrollY / fadeThresholdPx).coerceIn(0f, 1f)
+                if (topAlpha > 0f) {
+                  drawRect(
+                    brush =
+                      Brush.verticalGradient(
+                        0.0f to composerSurfaceColor.copy(alpha = topAlpha),
+                        0.45f to composerSurfaceColor.copy(alpha = 0.78f * topAlpha),
+                        0.78f to composerSurfaceColor.copy(alpha = 0.28f * topAlpha),
+                        1.0f to Color.Transparent,
+                        startY = 0f,
+                        endY = topFogHeightPx,
+                      ),
+                    size = Size(size.width, topFogHeightPx),
+                  )
+                }
+
+                val hiddenBottomPx = (maxScroll - scrollY - bottomPadPx).coerceAtLeast(0f)
+                val bottomAlpha = (hiddenBottomPx / fadeThresholdPx).coerceIn(0f, 1f)
+                if (bottomAlpha > 0f) {
+                  val startY = size.height - bottomFogHeightPx
+                  drawRect(
+                    brush =
+                      Brush.verticalGradient(
+                        0.0f to Color.Transparent,
+                        0.28f to composerSurfaceColor.copy(alpha = 0.28f * bottomAlpha),
+                        0.65f to composerSurfaceColor.copy(alpha = 0.78f * bottomAlpha),
+                        1.0f to composerSurfaceColor.copy(alpha = bottomAlpha),
+                        startY = startY,
+                        endY = size.height,
+                      ),
+                    topLeft = Offset(0f, startY),
+                    size = Size(size.width, bottomFogHeightPx),
+                  )
+                }
+              },
+        ) {
+          Box(
+            modifier = Modifier.fillMaxWidth().verticalScroll(textScrollState),
+          ) {
+            BasicTextField(
+              value = query,
+              onValueChange = onQueryChange,
+              singleLine = false,
+              minLines = 1,
+              maxLines = Int.MAX_VALUE,
+              textStyle =
+                MaterialTheme.typography.bodyLarge.copy(
+                  color = MaterialTheme.colorScheme.onBackground,
+                  fontSize = 16.sp,
+                  lineHeight = 22.sp,
+                ),
+              cursorBrush = SolidColor(PlusIconAccent),
+              keyboardOptions =
+                KeyboardOptions(
+                  capitalization = KeyboardCapitalization.Sentences,
+                  imeAction = ImeAction.Default,
+                ),
               modifier =
                 Modifier.fillMaxWidth()
-                  .heightIn(min = 58.dp)
-                  .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
-              contentAlignment = Alignment.TopStart,
-            ) {
-              if (query.isEmpty()) {
-                Text(
-                  text = stringResource(R.string.ask_reversx_placeholder),
-                  style =
-                    MaterialTheme.typography.bodyLarge.copy(
-                      fontSize = 16.sp,
-                      lineHeight = 22.sp,
-                    ),
-                  color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f),
-                )
-              }
-              innerTextField()
-            }
-          },
-        )
+                  .focusRequester(focusRequester)
+                  .testTag("ask_reversx_input"),
+              decorationBox = { innerTextField ->
+                Box(
+                  modifier =
+                    Modifier.fillMaxWidth()
+                      .heightIn(min = 58.dp)
+                      .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+                  contentAlignment = Alignment.TopStart,
+                ) {
+                  if (query.isEmpty()) {
+                    Text(
+                      text = stringResource(R.string.ask_reversx_placeholder),
+                      style =
+                        MaterialTheme.typography.bodyLarge.copy(
+                          fontSize = 16.sp,
+                          lineHeight = 22.sp,
+                        ),
+                      color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f),
+                    )
+                  }
+                  innerTextField()
+                }
+              },
+            )
+          }
+        }
       }
 
       Row(

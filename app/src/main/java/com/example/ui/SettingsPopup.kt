@@ -42,6 +42,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -63,7 +67,6 @@ import com.adamglin.phosphoricons.regular.Pencil
 import com.adamglin.phosphoricons.regular.SlidersHorizontal
 import com.adamglin.phosphoricons.regular.X
 import com.example.R
-import com.example.ui.theme.SidebarBackground
 
 private enum class SettingsSubPage {
   MAIN,
@@ -72,7 +75,7 @@ private enum class SettingsSubPage {
   APPEARANCE,
 }
 
-private val PopupContainerColor = SidebarBackground
+private val PopupContainerColor = Color(0xFF151519)
 private val CardSurfaceColor = Color(0xFF121316)
 private val AvatarGreenColor = Color(0xFF3E7B27)
 private val BadgeCircleColor = Color(0xFF28292E)
@@ -167,11 +170,51 @@ internal fun SettingsScreen(
         )
       }
 
+      val settingsScrollState = rememberScrollState()
       Column(
         modifier =
           Modifier.fillMaxWidth()
             .weight(1f)
-            .verticalScroll(rememberScrollState())
+            .drawWithContent {
+              drawContent()
+              val fadeThresholdPx = 18.dp.toPx()
+              val fogHeightPx = 22.dp.toPx()
+              val scrollY = settingsScrollState.value.toFloat()
+              val maxScroll = settingsScrollState.maxValue.toFloat()
+
+              val topAlpha = (scrollY / fadeThresholdPx).coerceIn(0f, 1f)
+              if (topAlpha > 0f) {
+                drawRect(
+                  brush =
+                    Brush.verticalGradient(
+                      0.0f to PopupContainerColor.copy(alpha = topAlpha),
+                      0.55f to PopupContainerColor.copy(alpha = 0.70f * topAlpha),
+                      1.0f to Color.Transparent,
+                      startY = 0f,
+                      endY = fogHeightPx,
+                    ),
+                  size = Size(size.width, fogHeightPx),
+                )
+              }
+
+              val bottomAlpha = ((maxScroll - scrollY) / fadeThresholdPx).coerceIn(0f, 1f)
+              if (bottomAlpha > 0f) {
+                val startY = size.height - fogHeightPx
+                drawRect(
+                  brush =
+                    Brush.verticalGradient(
+                      0.0f to Color.Transparent,
+                      0.45f to PopupContainerColor.copy(alpha = 0.70f * bottomAlpha),
+                      1.0f to PopupContainerColor.copy(alpha = bottomAlpha),
+                      startY = startY,
+                      endY = size.height,
+                    ),
+                  topLeft = Offset(0f, startY),
+                  size = Size(size.width, fogHeightPx),
+                )
+              }
+            }
+            .verticalScroll(settingsScrollState)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {

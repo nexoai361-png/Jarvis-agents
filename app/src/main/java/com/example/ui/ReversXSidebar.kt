@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -51,8 +52,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -91,6 +96,7 @@ import com.example.R
 import com.example.ui.theme.DrawerActiveItem
 import com.example.ui.theme.DrawerSearchSurface
 import com.example.ui.theme.PlusIconAccent
+import com.example.ui.theme.PureBlack
 import com.example.ui.theme.SidebarBackground
 import com.example.ui.theme.SidebarChatBlue
 import com.example.ui.theme.SurfaceElevated
@@ -132,8 +138,10 @@ internal fun ReversXDrawerContent(
       }
     }
 
+  val recentsListState = rememberLazyListState()
+
   ModalDrawerSheet(
-    drawerContainerColor = SidebarBackground,
+    drawerContainerColor = PureBlack,
     drawerContentColor = MaterialTheme.colorScheme.onBackground,
     modifier = Modifier.width(320.dp),
   ) {
@@ -141,7 +149,7 @@ internal fun ReversXDrawerContent(
       modifier =
         Modifier.fillMaxHeight()
           .fillMaxWidth()
-          .background(SidebarBackground)
+          .background(PureBlack)
           .statusBarsPadding()
           .navigationBarsPadding(),
     ) {
@@ -184,7 +192,62 @@ internal fun ReversXDrawerContent(
       )
 
       LazyColumn(
-        modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
+        state = recentsListState,
+        modifier =
+          Modifier.weight(1f)
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .drawWithContent {
+              drawContent()
+              val fadeThresholdPx = 18.dp.toPx()
+              val fogHeightPx = 22.dp.toPx()
+
+              val firstIndex = recentsListState.firstVisibleItemIndex
+              val firstOffset = recentsListState.firstVisibleItemScrollOffset.toFloat()
+              val topAlpha =
+                if (firstIndex > 0) 1f else (firstOffset / fadeThresholdPx).coerceIn(0f, 1f)
+              if (topAlpha > 0f) {
+                drawRect(
+                  brush =
+                    Brush.verticalGradient(
+                      0.0f to PureBlack.copy(alpha = topAlpha),
+                      0.55f to PureBlack.copy(alpha = 0.68f * topAlpha),
+                      1.0f to Color.Transparent,
+                      startY = 0f,
+                      endY = fogHeightPx,
+                    ),
+                  size = Size(size.width, fogHeightPx),
+                )
+              }
+
+              val layoutInfo = recentsListState.layoutInfo
+              val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()
+              val hiddenBottomPx =
+                when {
+                  lastVisible == null -> 0f
+                  lastVisible.index < layoutInfo.totalItemsCount - 1 -> fadeThresholdPx
+                  else ->
+                    ((lastVisible.offset + lastVisible.size) - layoutInfo.viewportEndOffset)
+                      .toFloat()
+                      .coerceAtLeast(0f)
+                }
+              val bottomAlpha = (hiddenBottomPx / fadeThresholdPx).coerceIn(0f, 1f)
+              if (bottomAlpha > 0f) {
+                val startY = size.height - fogHeightPx
+                drawRect(
+                  brush =
+                    Brush.verticalGradient(
+                      0.0f to Color.Transparent,
+                      0.45f to PureBlack.copy(alpha = 0.68f * bottomAlpha),
+                      1.0f to PureBlack.copy(alpha = bottomAlpha),
+                      startY = startY,
+                      endY = size.height,
+                    ),
+                  topLeft = Offset(0f, startY),
+                  size = Size(size.width, fogHeightPx),
+                )
+              }
+            },
       ) {
         if (visibleHistory.isEmpty()) {
           item {
