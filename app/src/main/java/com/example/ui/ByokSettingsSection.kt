@@ -1,6 +1,5 @@
 package com.example.ui
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,31 +13,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -50,6 +47,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Regular
 import com.adamglin.phosphoricons.regular.CaretDown
@@ -92,14 +91,7 @@ internal fun ByokSettingsContent(
 ) {
   val palette = ReversXThemeTokens.colors
   var isKeyVisible by remember { mutableStateOf(false) }
-  var isProviderMenuExpanded by remember { mutableStateOf(false) }
-  var dropdownWidthPx by remember { mutableIntStateOf(0) }
-  val caretRotation by
-    animateFloatAsState(
-      targetValue = if (isProviderMenuExpanded) 180f else 0f,
-      label = "byok_provider_caret",
-    )
-  val density = LocalDensity.current
+  var isProviderModalVisible by remember { mutableStateOf(false) }
 
   Column(
     modifier = Modifier.fillMaxWidth().testTag("byok_settings_content"),
@@ -181,101 +173,48 @@ internal fun ByokSettingsContent(
       modifier = Modifier.fillMaxWidth(),
     ) {
       Column(modifier = Modifier.fillMaxWidth()) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-          Row(
-            modifier =
-              Modifier.fillMaxWidth()
-                .minimumInteractiveComponentSize()
-                .onGloballyPositioned { coordinates ->
-                  dropdownWidthPx = coordinates.size.width
-                }
-                .clickable(role = Role.DropdownList) {
-                  isProviderMenuExpanded = !isProviderMenuExpanded
-                }
-                .padding(horizontal = 18.dp, vertical = 15.dp)
-                .testTag("byok_provider_dropdown_trigger"),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Column(modifier = Modifier.weight(1f)) {
-              Text(
-                text = stringResource(R.string.byok_provider_label),
-                style = MaterialTheme.typography.bodyLarge.copy(
-                  fontSize = 15.5.sp,
-                  fontWeight = FontWeight.Medium,
-                ),
-                color = palette.settingsTextPrimary,
-              )
-              Spacer(modifier = Modifier.height(1.dp))
-              Text(
-                text = selectedProvider.displayName,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                color = palette.settingsTextSecondary,
-              )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Box(
-              contentAlignment = Alignment.Center,
-              modifier =
-                Modifier.width(24.dp)
-                  .height(32.dp)
-                  .clip(RoundedCornerShape(50))
-                  .background(palette.settingsBadge),
-            ) {
-              Icon(
-                imageVector = PhosphorIcons.Regular.CaretDown,
-                contentDescription = null,
-                tint = palette.settingsTextPrimary,
-                modifier = Modifier.size(13.dp).rotate(caretRotation),
-              )
-            }
+        Row(
+          modifier =
+            Modifier.fillMaxWidth()
+              .minimumInteractiveComponentSize()
+              .clickable(role = Role.Button) {
+                isProviderModalVisible = true
+              }
+              .padding(horizontal = 18.dp, vertical = 15.dp)
+              .testTag("byok_provider_dropdown_trigger"),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.byok_provider_label),
+              style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.Medium,
+              ),
+              color = palette.settingsTextPrimary,
+            )
+            Spacer(modifier = Modifier.height(1.dp))
+            Text(
+              text = selectedProvider.displayName,
+              style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+              color = palette.settingsTextSecondary,
+            )
           }
-
-          DropdownMenu(
-            expanded = isProviderMenuExpanded,
-            onDismissRequest = { isProviderMenuExpanded = false },
-            shape = RoundedCornerShape(18.dp),
-            containerColor = palette.settingsCard,
-            border = BorderStroke(0.8.dp, palette.settingsDropdownBorder),
+          Spacer(modifier = Modifier.width(8.dp))
+          Box(
+            contentAlignment = Alignment.Center,
             modifier =
-              Modifier.then(
-                if (dropdownWidthPx > 0) {
-                  Modifier.width(with(density) { dropdownWidthPx.toDp() })
-                } else {
-                  Modifier.fillMaxWidth()
-                },
-              )
-                .testTag("byok_provider_dropdown_menu"),
+              Modifier.width(24.dp)
+                .height(32.dp)
+                .clip(RoundedCornerShape(50))
+                .background(palette.settingsBadge),
           ) {
-            ByokProvider.entries.forEach { provider ->
-              val selected = provider == selectedProvider
-              DropdownMenuItem(
-                text = {
-                  Text(
-                    text = provider.displayName,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                      fontSize = 15.sp,
-                      fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    ),
-                    color = palette.settingsTextPrimary,
-                  )
-                },
-                trailingIcon = {
-                  if (selected) {
-                    Icon(
-                      imageVector = PhosphorIcons.Regular.Check,
-                      contentDescription = null,
-                      tint = palette.settingsTextPrimary,
-                      modifier = Modifier.size(16.dp),
-                    )
-                  }
-                },
-                onClick = {
-                  isProviderMenuExpanded = false
-                  onSelectProvider(provider)
-                },
-                modifier = Modifier.testTag("byok_provider_${provider.name.lowercase()}"),
-              )
-            }
+            Icon(
+              imageVector = PhosphorIcons.Regular.CaretDown,
+              contentDescription = null,
+              tint = palette.settingsTextPrimary,
+              modifier = Modifier.size(13.dp),
+            )
           }
         }
 
@@ -397,6 +336,120 @@ internal fun ByokSettingsContent(
             ),
             color = ByokDestructive,
           )
+        }
+      }
+    }
+    if (isProviderModalVisible) {
+      ByokProviderFloatingModal(
+        selectedProvider = selectedProvider,
+        onSelectProvider = { provider ->
+          onSelectProvider(provider)
+          isProviderModalVisible = false
+        },
+        onDismiss = { isProviderModalVisible = false },
+      )
+    }
+  }
+}
+
+@Composable
+private fun ByokProviderFloatingModal(
+  selectedProvider: ByokProvider,
+  onSelectProvider: (ByokProvider) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val palette = ReversXThemeTokens.colors
+
+  Dialog(
+    onDismissRequest = onDismiss,
+    properties = DialogProperties(usePlatformDefaultWidth = false),
+  ) {
+    Surface(
+      shape = RoundedCornerShape(24.dp),
+      color = palette.background,
+      border = BorderStroke(0.8.dp, palette.settingsDropdownBorder),
+      shadowElevation = 24.dp,
+      modifier =
+        Modifier.fillMaxWidth()
+          .padding(horizontal = 28.dp)
+          .widthIn(max = 340.dp)
+          .testTag("byok_provider_floating_modal"),
+    ) {
+      Column(
+        modifier =
+          Modifier.fillMaxWidth()
+            .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 14.dp),
+      ) {
+        Text(
+          text = stringResource(R.string.byok_provider_label),
+          style = MaterialTheme.typography.titleMedium.copy(
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Medium,
+          ),
+          color = palette.settingsTextPrimary,
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Column(
+          modifier = Modifier.fillMaxWidth(),
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          ByokProvider.entries.forEach { provider ->
+            val selected = provider == selectedProvider
+            Row(
+              modifier =
+                Modifier.fillMaxWidth()
+                  .minimumInteractiveComponentSize()
+                  .clip(RoundedCornerShape(12.dp))
+                  .clickable(role = Role.RadioButton) { onSelectProvider(provider) }
+                  .padding(horizontal = 4.dp, vertical = 12.dp)
+                  .testTag("byok_provider_${provider.name.lowercase()}"),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              RadioButton(
+                selected = selected,
+                onClick = null,
+                colors =
+                  RadioButtonDefaults.colors(
+                    selectedColor = palette.modalAccent,
+                    unselectedColor = palette.settingsTextSecondary,
+                  ),
+              )
+              Spacer(modifier = Modifier.width(20.dp))
+              Text(
+                text = provider.displayName,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                  fontSize = 17.sp,
+                  fontWeight = FontWeight.Normal,
+                ),
+                color = palette.settingsTextPrimary,
+              )
+            }
+          }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.End,
+        ) {
+          TextButton(
+            onClick = onDismiss,
+            modifier =
+              Modifier.minimumInteractiveComponentSize()
+                .testTag("byok_provider_modal_cancel"),
+          ) {
+            Text(
+              text = stringResource(R.string.dialog_cancel),
+              style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+              ),
+              color = palette.modalAccent,
+            )
+          }
         }
       }
     }
