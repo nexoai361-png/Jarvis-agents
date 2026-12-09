@@ -2,7 +2,6 @@ package com.example.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,31 +15,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -51,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Regular
@@ -82,14 +81,7 @@ internal fun AppearanceSettingsContent() {
   val invalidFontMessage = stringResource(R.string.settings_appearance_font_invalid)
   val failedFontMessage = stringResource(R.string.settings_appearance_font_failed)
 
-  var isThemeMenuExpanded by remember { mutableStateOf(false) }
-  var themeDropdownWidthPx by remember { mutableIntStateOf(0) }
-  val themeCaretRotation by
-    animateFloatAsState(
-      targetValue = if (isThemeMenuExpanded) 180f else 0f,
-      label = "appearance_theme_caret",
-    )
-  val density = LocalDensity.current
+  var isThemeModalVisible by remember { mutableStateOf(false) }
 
   val fontPickerLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -107,116 +99,75 @@ internal fun AppearanceSettingsContent() {
     modifier = Modifier.fillMaxWidth().testTag("appearance_settings_content"),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    // Theme Dropdown Card
+    // Theme Selector Trigger Card
     Surface(
       shape = RoundedCornerShape(24.dp),
       color = palette.settingsCard,
       modifier = Modifier.fillMaxWidth(),
     ) {
-      Box(modifier = Modifier.fillMaxWidth()) {
-        Row(
+      Row(
+        modifier =
+          Modifier.fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(role = Role.Button) {
+              isThemeModalVisible = true
+            }
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .testTag("appearance_theme_dropdown_trigger"),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Icon(
+          imageVector = PhosphorIcons.Regular.Sun,
+          contentDescription = null,
+          tint = palette.settingsIconTint,
+          modifier = Modifier.size(20.dp),
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = stringResource(R.string.settings_appearance_theme),
+            style = MaterialTheme.typography.bodyLarge.copy(
+              fontSize = 15.5.sp,
+              fontWeight = FontWeight.Medium,
+            ),
+            color = palette.settingsTextPrimary,
+          )
+          Spacer(modifier = Modifier.height(1.dp))
+          Text(
+            text = themeModeLabel(themeMode),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+            color = palette.settingsTextSecondary,
+          )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Box(
+          contentAlignment = Alignment.Center,
           modifier =
-            Modifier.fillMaxWidth()
-              .minimumInteractiveComponentSize()
-              .onGloballyPositioned { coordinates ->
-                themeDropdownWidthPx = coordinates.size.width
-              }
-              .clickable(role = Role.DropdownList) {
-                isThemeMenuExpanded = !isThemeMenuExpanded
-              }
-              .padding(horizontal = 18.dp, vertical = 14.dp)
-              .testTag("appearance_theme_dropdown_trigger"),
-          verticalAlignment = Alignment.CenterVertically,
+            Modifier.width(24.dp)
+              .height(32.dp)
+              .clip(RoundedCornerShape(50))
+              .background(palette.settingsBadge),
         ) {
           Icon(
-            imageVector = PhosphorIcons.Regular.Sun,
+            imageVector = PhosphorIcons.Regular.CaretDown,
             contentDescription = null,
-            tint = palette.settingsIconTint,
-            modifier = Modifier.size(20.dp),
+            tint = palette.settingsTextPrimary,
+            modifier = Modifier.size(13.dp),
           )
-          Spacer(modifier = Modifier.width(14.dp))
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = stringResource(R.string.settings_appearance_theme),
-              style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.Medium,
-              ),
-              color = palette.settingsTextPrimary,
-            )
-            Spacer(modifier = Modifier.height(1.dp))
-            Text(
-              text = themeModeLabel(themeMode),
-              style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-              color = palette.settingsTextSecondary,
-            )
-          }
-          Spacer(modifier = Modifier.width(8.dp))
-          Box(
-            contentAlignment = Alignment.Center,
-            modifier =
-              Modifier.width(24.dp)
-                .height(32.dp)
-                .clip(RoundedCornerShape(50))
-                .background(palette.settingsBadge),
-          ) {
-            Icon(
-              imageVector = PhosphorIcons.Regular.CaretDown,
-              contentDescription = null,
-              tint = palette.settingsTextPrimary,
-              modifier = Modifier.size(13.dp).rotate(themeCaretRotation),
-            )
-          }
-        }
-
-        DropdownMenu(
-          expanded = isThemeMenuExpanded,
-          onDismissRequest = { isThemeMenuExpanded = false },
-          shape = RoundedCornerShape(18.dp),
-          containerColor = palette.settingsCard,
-          border = BorderStroke(0.8.dp, palette.settingsDropdownBorder),
-          modifier =
-            Modifier.then(
-              if (themeDropdownWidthPx > 0) {
-                Modifier.width(with(density) { themeDropdownWidthPx.toDp() })
-              } else {
-                Modifier.fillMaxWidth()
-              },
-            )
-              .testTag("appearance_theme_dropdown_menu"),
-        ) {
-          AppThemeMode.entries.forEach { mode ->
-            val selected = mode == themeMode
-            DropdownMenuItem(
-              text = {
-                Text(
-                  text = themeModeLabel(mode),
-                  style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 15.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                  ),
-                  color = palette.settingsTextPrimary,
-                )
-              },
-              trailingIcon = {
-                if (selected) {
-                  Icon(
-                    imageVector = PhosphorIcons.Regular.Check,
-                    contentDescription = null,
-                    tint = palette.settingsTextPrimary,
-                    modifier = Modifier.size(16.dp),
-                  )
-                }
-              },
-              onClick = {
-                isThemeMenuExpanded = false
-                AppThemeManager.setThemeMode(context, mode)
-              },
-              modifier = Modifier.testTag("appearance_theme_${mode.storageValue}"),
-            )
-          }
         }
       }
+    }
+
+    if (isThemeModalVisible) {
+      ThemeFloatingModal(
+        selectedMode = themeMode,
+        onSelectMode = { mode ->
+          AppThemeManager.setThemeMode(context, mode)
+          isThemeModalVisible = false
+        },
+        onDismiss = { isThemeModalVisible = false },
+      )
     }
 
     // Font Option Card
@@ -411,9 +362,114 @@ internal fun AppearanceSettingsContent() {
 }
 
 @Composable
+private fun ThemeFloatingModal(
+  selectedMode: AppThemeMode,
+  onSelectMode: (AppThemeMode) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val palette = ReversXThemeTokens.colors
+
+  Dialog(
+    onDismissRequest = onDismiss,
+    properties = DialogProperties(usePlatformDefaultWidth = false),
+  ) {
+    Surface(
+      shape = RoundedCornerShape(24.dp),
+      color = palette.background,
+      border = BorderStroke(0.8.dp, palette.settingsDropdownBorder),
+      shadowElevation = 24.dp,
+      modifier =
+        Modifier.fillMaxWidth()
+          .padding(horizontal = 28.dp)
+          .widthIn(max = 340.dp)
+          .testTag("appearance_theme_floating_modal"),
+    ) {
+      Column(
+        modifier =
+          Modifier.fillMaxWidth()
+            .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 14.dp),
+      ) {
+        Text(
+          text = stringResource(R.string.settings_appearance_theme),
+          style = MaterialTheme.typography.titleMedium.copy(
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Medium,
+          ),
+          color = palette.settingsTextPrimary,
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Column(
+          modifier = Modifier.fillMaxWidth(),
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          AppThemeMode.entries.forEach { mode ->
+            val selected = mode == selectedMode
+            Row(
+              modifier =
+                Modifier.fillMaxWidth()
+                  .minimumInteractiveComponentSize()
+                  .clip(RoundedCornerShape(12.dp))
+                  .clickable(role = Role.RadioButton) { onSelectMode(mode) }
+                  .padding(horizontal = 4.dp, vertical = 12.dp)
+                  .testTag("appearance_theme_${mode.storageValue}"),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              RadioButton(
+                selected = selected,
+                onClick = null,
+                colors =
+                  RadioButtonDefaults.colors(
+                    selectedColor = palette.modalAccent,
+                    unselectedColor = palette.settingsTextSecondary,
+                  ),
+              )
+              Spacer(modifier = Modifier.width(20.dp))
+              Text(
+                text = themeModeLabel(mode),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                  fontSize = 17.sp,
+                  fontWeight = FontWeight.Normal,
+                ),
+                color = palette.settingsTextPrimary,
+              )
+            }
+          }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.End,
+        ) {
+          TextButton(
+            onClick = onDismiss,
+            modifier =
+              Modifier.minimumInteractiveComponentSize()
+                .testTag("appearance_theme_modal_cancel"),
+          ) {
+            Text(
+              text = stringResource(R.string.dialog_cancel),
+              style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+              ),
+              color = palette.modalAccent,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
 private fun themeModeLabel(mode: AppThemeMode): String =
   when (mode) {
     AppThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
     AppThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
     AppThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
   }
+

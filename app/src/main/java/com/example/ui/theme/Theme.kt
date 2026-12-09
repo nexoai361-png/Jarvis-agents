@@ -47,6 +47,7 @@ data class ReversXPalette(
   val accentText: Color,
   val tempActiveSurface: Color,
   val dragHandleColor: Color,
+  val modalAccent: Color,
 )
 
 private val DarkPalette =
@@ -83,6 +84,7 @@ private val DarkPalette =
     accentText = PlusAccent,
     tempActiveSurface = TempActiveSurface,
     dragHandleColor = Color(0xFF4A4A4E),
+    modalAccent = Color(0xFF6B9BF8),
   )
 
 private val LightPalette =
@@ -119,6 +121,7 @@ private val LightPalette =
     accentText = Color(0xFF4F46E5),
     tempActiveSurface = Color(0xFFE8E9FC),
     dragHandleColor = Color(0xFFC8C8D0),
+    modalAccent = Color(0xFF3367D6),
   )
 
 private val LocalReversXPalette = staticCompositionLocalOf { DarkPalette }
