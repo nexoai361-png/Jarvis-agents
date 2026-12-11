@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Regular
 import com.adamglin.phosphoricons.regular.ArrowLeft
+import com.adamglin.phosphoricons.regular.Brain
 import com.adamglin.phosphoricons.regular.CaretDown
 import com.adamglin.phosphoricons.regular.Key
 import com.adamglin.phosphoricons.regular.Palette
@@ -217,11 +218,17 @@ internal fun SettingsScreen(
           SettingsSubPage.MAIN -> {
             SettingsProfileHeaderCard()
 
+            SettingsSectionHeadline(
+              title = stringResource(R.string.settings_section_account),
+            )
             SettingsSinglePillButton(
               onClick = onUpgradePlusClick,
               testTag = "settings_upgrade_plus_button",
             )
 
+            SettingsSectionHeadline(
+              title = stringResource(R.string.settings_section_ai_memory),
+            )
             Surface(
               shape = RoundedCornerShape(24.dp),
               color = palette.settingsCard,
@@ -229,10 +236,10 @@ internal fun SettingsScreen(
             ) {
               Column(modifier = Modifier.fillMaxWidth()) {
                 SettingsGroupRow(
-                  icon = PhosphorIcons.Regular.SlidersHorizontal,
-                  label = stringResource(R.string.settings_general),
-                  testTag = "settings_general_button",
-                  onClick = { currentPage = SettingsSubPage.GENERAL },
+                  icon = PhosphorIcons.Regular.Brain,
+                  label = stringResource(R.string.settings_memory),
+                  testTag = "settings_memory_button",
+                  onClick = {},
                 )
                 HorizontalDivider(
                   color = palette.settingsDivider,
@@ -246,6 +253,24 @@ internal fun SettingsScreen(
                     draftApiKey = savedApiKey
                     currentPage = SettingsSubPage.BYOK
                   },
+                )
+              }
+            }
+
+            SettingsSectionHeadline(
+              title = stringResource(R.string.settings_section_preferences),
+            )
+            Surface(
+              shape = RoundedCornerShape(24.dp),
+              color = palette.settingsCard,
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Column(modifier = Modifier.fillMaxWidth()) {
+                SettingsGroupRow(
+                  icon = PhosphorIcons.Regular.SlidersHorizontal,
+                  label = stringResource(R.string.settings_general),
+                  testTag = "settings_general_button",
+                  onClick = { currentPage = SettingsSubPage.GENERAL },
                 )
                 HorizontalDivider(
                   color = palette.settingsDivider,
@@ -505,4 +530,18 @@ private fun SettingsToggleRow(
     )
     Switch(checked = checked, onCheckedChange = onCheckedChange)
   }
+}
+
+@Composable
+private fun SettingsSectionHeadline(title: String) {
+  val palette = ReversXThemeTokens.colors
+  Text(
+    text = title,
+    style = MaterialTheme.typography.labelLarge.copy(
+      fontSize = 13.5.sp,
+      fontWeight = FontWeight.Medium,
+    ),
+    color = palette.settingsTextSecondary,
+    modifier = Modifier.padding(start = 12.dp, top = 4.dp),
+  )
 }

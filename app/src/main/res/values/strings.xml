@@ -81,9 +81,13 @@
     <string name="settings_profile_name">SAPTAK_</string>
     <string name="settings_profile_email">saptz797@gmail.com</string>
     <string name="settings_upgrade_plus">Upgrade to ReversX AI Plus</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_section_ai_memory">AI &amp; Memory</string>
+    <string name="settings_section_preferences">Preferences</string>
     <string name="settings_general">General</string>
     <string name="settings_byok">BYOK</string>
     <string name="settings_appearance">Appearance</string>
+    <string name="settings_memory">Memory</string>
     <string name="settings_back">Back</string>
     <string name="settings_byok_hint">Enter your API key</string>
     <string name="settings_save">Save</string>
