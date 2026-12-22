@@ -88,19 +88,25 @@ internal fun SettingsScreen(
   var currentPage by remember { mutableStateOf(SettingsSubPage.MAIN) }
   var hapticsEnabled by remember { mutableStateOf(true) }
   var startTempChat by remember { mutableStateOf(false) }
-  var savedApiKey by remember { mutableStateOf("") }
-  var draftApiKey by remember { mutableStateOf("") }
-  var selectedProvider by remember { mutableStateOf(ByokProvider.OPENAI) }
-  var draftModelId by remember { mutableStateOf(ByokProvider.OPENAI.defaultModel) }
-  var draftBaseUrl by remember { mutableStateOf(ByokProvider.OPENAI.defaultBaseUrl) }
+  var byokProviderStates by remember {
+    mutableStateOf<Map<ByokProvider, ByokProviderState>>(
+      ByokProvider.entries.associateWith { ByokProviderState(baseUrl = it.defaultBaseUrl) },
+    )
+  }
+  var selectedByokProvider by remember { mutableStateOf<ByokProvider?>(null) }
+  var nextByokKeyId by remember { mutableStateOf(1L) }
 
-  BackHandler {
-    if (currentPage != SettingsSubPage.MAIN) {
+  val handleBack: () -> Unit = {
+    if (currentPage == SettingsSubPage.BYOK && selectedByokProvider != null) {
+      selectedByokProvider = null
+    } else if (currentPage != SettingsSubPage.MAIN) {
       currentPage = SettingsSubPage.MAIN
     } else {
       onDismiss()
     }
   }
+
+  BackHandler(onBack = handleBack)
 
   val closeDesc =
     stringResource(
@@ -123,19 +129,15 @@ internal fun SettingsScreen(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
+        val isByokPage = currentPage == SettingsSubPage.BYOK
         Box(
           contentAlignment = Alignment.Center,
           modifier =
             Modifier.minimumInteractiveComponentSize()
               .size(44.dp)
               .clip(CircleShape)
-              .clickable(role = Role.Button) {
-                if (currentPage != SettingsSubPage.MAIN) {
-                  currentPage = SettingsSubPage.MAIN
-                } else {
-                  onDismiss()
-                }
-              }
+              .then(if (isByokPage) Modifier.background(palette.byokBackCircle) else Modifier)
+              .clickable(role = Role.Button, onClick = handleBack)
               .semantics { contentDescription = closeDesc }
               .testTag("settings_top_back_or_close_button"),
         ) {
@@ -148,21 +150,22 @@ internal fun SettingsScreen(
             modifier = Modifier.size(20.dp),
           )
         }
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-          text =
-            when (currentPage) {
-              SettingsSubPage.MAIN -> stringResource(R.string.cd_settings)
-              SettingsSubPage.GENERAL -> stringResource(R.string.settings_general)
-              SettingsSubPage.BYOK -> stringResource(R.string.settings_byok)
-              SettingsSubPage.APPEARANCE -> stringResource(R.string.settings_appearance)
-            },
-          style = MaterialTheme.typography.titleLarge.copy(
-            fontSize = 19.sp,
-            fontWeight = FontWeight.SemiBold,
-          ),
-          color = palette.settingsTextPrimary,
-        )
+        if (!isByokPage) {
+          Spacer(modifier = Modifier.width(6.dp))
+          Text(
+            text =
+              when (currentPage) {
+                SettingsSubPage.MAIN -> stringResource(R.string.cd_settings)
+                SettingsSubPage.GENERAL -> stringResource(R.string.settings_general)
+                else -> stringResource(R.string.settings_appearance)
+              },
+            style = MaterialTheme.typography.titleLarge.copy(
+              fontSize = 19.sp,
+              fontWeight = FontWeight.SemiBold,
+            ),
+            color = palette.settingsTextPrimary,
+          )
+        }
       }
 
       val settingsScrollState = rememberScrollState()
@@ -250,7 +253,7 @@ internal fun SettingsScreen(
                   label = stringResource(R.string.settings_byok),
                   testTag = "settings_byok_button",
                   onClick = {
-                    draftApiKey = savedApiKey
+                    selectedByokProvider = null
                     currentPage = SettingsSubPage.BYOK
                   },
                 )
@@ -310,26 +313,27 @@ internal fun SettingsScreen(
 
           SettingsSubPage.BYOK -> {
             ByokSettingsContent(
-              selectedProvider = selectedProvider,
+              providerStates = byokProviderStates,
+              selectedProvider = selectedByokProvider,
               onSelectProvider = { provider ->
-                selectedProvider = provider
-                draftModelId = provider.defaultModel
-                draftBaseUrl = provider.defaultBaseUrl
+                selectedByokProvider = provider
               },
-              draftApiKey = draftApiKey,
-              onDraftApiKeyChange = { draftApiKey = it },
-              draftModelId = draftModelId,
-              onDraftModelIdChange = { draftModelId = it },
-              draftBaseUrl = draftBaseUrl,
-              onDraftBaseUrlChange = { draftBaseUrl = it },
-              hasSavedKey = savedApiKey.isNotEmpty(),
-              onSaveClick = {
-                savedApiKey = draftApiKey.trim()
-                currentPage = SettingsSubPage.MAIN
+              onBaseUrlChange = { provider, newUrl ->
+                val current = byokProviderStates[provider] ?: ByokProviderState(provider.defaultBaseUrl)
+                byokProviderStates = byokProviderStates + (provider to current.copy(baseUrl = newUrl))
               },
-              onClearClick = {
-                savedApiKey = ""
-                draftApiKey = ""
+              onAddKey = { provider, keyName, keyValue ->
+                val current = byokProviderStates[provider] ?: ByokProviderState(provider.defaultBaseUrl)
+                val entry = ByokApiKeyEntry(id = nextByokKeyId, name = keyName, value = keyValue)
+                nextByokKeyId += 1L
+                byokProviderStates =
+                  byokProviderStates + (provider to current.copy(keys = current.keys + entry))
+              },
+              onRemoveKey = { provider, keyId ->
+                val current = byokProviderStates[provider] ?: return@ByokSettingsContent
+                byokProviderStates =
+                  byokProviderStates +
+                    (provider to current.copy(keys = current.keys.filterNot { it.id == keyId }))
               },
             )
           }

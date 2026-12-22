@@ -48,6 +48,12 @@ data class ReversXPalette(
   val tempActiveSurface: Color,
   val dragHandleColor: Color,
   val modalAccent: Color,
+  val byokCard: Color,
+  val byokModalSurface: Color,
+  val byokPeachAccent: Color,
+  val byokMutedIcon: Color,
+  val byokFieldBorder: Color,
+  val byokBackCircle: Color,
 )
 
 private val DarkPalette =
@@ -85,6 +91,12 @@ private val DarkPalette =
     tempActiveSurface = TempActiveSurface,
     dragHandleColor = Color(0xFF4A4A4E),
     modalAccent = Color(0xFF6B9BF8),
+    byokCard = Color(0xFF0C0A0A),
+    byokModalSurface = Color(0xFF1B1F1C),
+    byokPeachAccent = Color(0xFFF3B7AF),
+    byokMutedIcon = Color(0xFF726E6E),
+    byokFieldBorder = Color(0xFF8C928D),
+    byokBackCircle = Color(0xFF181414),
   )
 
 private val LightPalette =
@@ -122,6 +134,12 @@ private val LightPalette =
     tempActiveSurface = Color(0xFFE8E9FC),
     dragHandleColor = Color(0xFFC8C8D0),
     modalAccent = Color(0xFF3367D6),
+    byokCard = Color(0xFFF5F3F3),
+    byokModalSurface = Color(0xFFFFFFFF),
+    byokPeachAccent = Color(0xFFB34B3E),
+    byokMutedIcon = Color(0xFF7C7878),
+    byokFieldBorder = Color(0xFFB8B4B4),
+    byokBackCircle = Color(0xFFECEAEA),
   )
 
 private val LocalReversXPalette = staticCompositionLocalOf { DarkPalette }
