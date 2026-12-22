@@ -136,7 +136,6 @@ internal fun SettingsScreen(
             Modifier.minimumInteractiveComponentSize()
               .size(44.dp)
               .clip(CircleShape)
-              .then(if (isByokPage) Modifier.background(palette.byokBackCircle) else Modifier)
               .clickable(role = Role.Button, onClick = handleBack)
               .semantics { contentDescription = closeDesc }
               .testTag("settings_top_back_or_close_button"),

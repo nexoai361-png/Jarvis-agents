@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -123,15 +124,15 @@ private fun ByokProvidersListView(
     Spacer(modifier = Modifier.height(6.dp))
     Text(
       text = stringResource(R.string.byok_providers_title),
-      style = MaterialTheme.typography.headlineLarge.copy(
-        fontSize = 31.sp,
-        fontWeight = FontWeight.Normal,
+      style = MaterialTheme.typography.titleLarge.copy(
+        fontSize = 19.sp,
+        fontWeight = FontWeight.SemiBold,
       ),
       color = palette.settingsTextPrimary,
       modifier = Modifier.padding(horizontal = 4.dp),
     )
 
-    Spacer(modifier = Modifier.height(26.dp))
+    Spacer(modifier = Modifier.height(20.dp))
 
     Text(
       text = stringResource(R.string.byok_builtin_providers_label),
@@ -139,61 +140,58 @@ private fun ByokProvidersListView(
         fontSize = 13.5.sp,
         fontWeight = FontWeight.Medium,
       ),
-      color = palette.byokPeachAccent,
-      modifier = Modifier.padding(start = 14.dp, bottom = 10.dp),
+      color = palette.settingsTextSecondary,
+      modifier = Modifier.padding(start = 12.dp, bottom = 10.dp),
     )
 
-    Column(
+    Surface(
+      shape = RoundedCornerShape(24.dp),
+      color = palette.settingsCard,
       modifier = Modifier.fillMaxWidth(),
-      verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-      providers.forEachIndexed { index, provider ->
-        val keysCount = providerStates[provider]?.keys?.size ?: 0
-        val isConfigured = keysCount > 0
-        val shape =
-          when (index) {
-            0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
-            providers.lastIndex -> RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-            else -> RoundedCornerShape(6.dp)
+      Column(modifier = Modifier.fillMaxWidth()) {
+        providers.forEachIndexed { index, provider ->
+          if (index > 0) {
+            HorizontalDivider(
+              color = palette.settingsDivider,
+              thickness = 0.8.dp,
+            )
           }
+          val keysCount = providerStates[provider]?.keys?.size ?: 0
+          val isConfigured = keysCount > 0
 
-        Surface(
-          shape = shape,
-          color = palette.byokCard,
-          modifier =
-            Modifier.fillMaxWidth()
-              .minimumInteractiveComponentSize()
-              .clip(shape)
-              .clickable(role = Role.Button) { onProviderClick(provider) }
-              .testTag("byok_provider_row_${provider.name.lowercase()}"),
-        ) {
           Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier =
+              Modifier.fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .clickable(role = Role.Button) { onProviderClick(provider) }
+                .padding(horizontal = 18.dp, vertical = 14.dp)
+                .testTag("byok_provider_row_${provider.name.lowercase()}"),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Box(
               contentAlignment = Alignment.Center,
-              modifier = Modifier.size(28.dp),
+              modifier = Modifier.size(24.dp),
             ) {
               ByokProviderBrandIcon(
                 provider = provider,
-                tint = if (isConfigured) palette.byokPeachAccent else palette.byokMutedIcon,
-                modifier = Modifier.size(24.dp),
+                tint = if (isConfigured) palette.settingsIconTint else palette.settingsTextSecondary,
+                modifier = Modifier.size(20.dp),
               )
             }
-            Spacer(modifier = Modifier.width(18.dp))
+            Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
               Text(
                 text = provider.displayName,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                  fontSize = 16.5.sp,
-                  fontWeight = FontWeight.Normal,
+                  fontSize = 15.5.sp,
+                  fontWeight = FontWeight.Medium,
                 ),
                 color = palette.settingsTextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
-              Spacer(modifier = Modifier.height(2.dp))
+              Spacer(modifier = Modifier.height(1.dp))
               Text(
                 text =
                   if (isConfigured) {
@@ -236,15 +234,15 @@ private fun ByokProviderDetailView(
     Spacer(modifier = Modifier.height(6.dp))
     Text(
       text = provider.displayName,
-      style = MaterialTheme.typography.headlineLarge.copy(
-        fontSize = 31.sp,
-        fontWeight = FontWeight.Normal,
+      style = MaterialTheme.typography.titleLarge.copy(
+        fontSize = 19.sp,
+        fontWeight = FontWeight.SemiBold,
       ),
       color = palette.settingsTextPrimary,
       modifier = Modifier.padding(horizontal = 4.dp),
     )
 
-    Spacer(modifier = Modifier.height(26.dp))
+    Spacer(modifier = Modifier.height(20.dp))
 
     Text(
       text = stringResource(R.string.byok_base_url_section),
@@ -252,51 +250,51 @@ private fun ByokProviderDetailView(
         fontSize = 13.5.sp,
         fontWeight = FontWeight.Medium,
       ),
-      color = palette.byokPeachAccent,
-      modifier = Modifier.padding(start = 14.dp, bottom = 10.dp),
+      color = palette.settingsTextSecondary,
+      modifier = Modifier.padding(start = 12.dp, bottom = 10.dp),
     )
 
     Surface(
       shape = RoundedCornerShape(24.dp),
-      color = palette.byokCard,
+      color = palette.settingsCard,
       modifier = Modifier.fillMaxWidth(),
     ) {
       Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
       ) {
         Row(
           verticalAlignment = Alignment.CenterVertically,
           modifier = Modifier.fillMaxWidth(),
         ) {
           ByokLinkIcon(
-            tint = palette.byokPeachAccent,
+            tint = palette.settingsIconTint,
             modifier = Modifier.size(20.dp),
           )
-          Spacer(modifier = Modifier.width(16.dp))
+          Spacer(modifier = Modifier.width(14.dp))
           Text(
             text = stringResource(R.string.byok_base_url_section),
             style = MaterialTheme.typography.bodyLarge.copy(
-              fontSize = 16.5.sp,
-              fontWeight = FontWeight.Normal,
+              fontSize = 15.5.sp,
+              fontWeight = FontWeight.Medium,
             ),
             color = palette.settingsTextPrimary,
           )
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Box(
           contentAlignment = Alignment.CenterStart,
           modifier =
             Modifier.fillMaxWidth()
-              .padding(start = 36.dp)
-              .border(BorderStroke(1.dp, palette.byokFieldBorder), RoundedCornerShape(16.dp))
-              .padding(horizontal = 16.dp, vertical = 16.dp),
+              .padding(start = 34.dp)
+              .border(BorderStroke(1.dp, palette.settingsDropdownBorder), RoundedCornerShape(14.dp))
+              .padding(horizontal = 14.dp, vertical = 13.dp),
         ) {
           if (providerState.baseUrl.isEmpty()) {
             Text(
               text = provider.defaultBaseUrl,
-              style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.5.sp),
+              style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
               color = palette.settingsTextSecondary.copy(alpha = 0.65f),
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
@@ -308,17 +306,17 @@ private fun ByokProviderDetailView(
             singleLine = true,
             textStyle =
               MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 14.5.sp,
+                fontSize = 15.sp,
                 color = palette.settingsTextPrimary,
               ),
-            cursorBrush = SolidColor(palette.byokPeachAccent),
+            cursorBrush = SolidColor(palette.settingsTextPrimary),
             modifier = Modifier.fillMaxWidth().testTag("byok_detail_baseurl_input"),
           )
         }
       }
     }
 
-    Spacer(modifier = Modifier.height(24.dp))
+    Spacer(modifier = Modifier.height(20.dp))
 
     Text(
       text = stringResource(R.string.byok_api_keys_section),
@@ -326,63 +324,60 @@ private fun ByokProviderDetailView(
         fontSize = 13.5.sp,
         fontWeight = FontWeight.Medium,
       ),
-      color = palette.byokPeachAccent,
-      modifier = Modifier.padding(start = 14.dp, bottom = 10.dp),
+      color = palette.settingsTextSecondary,
+      modifier = Modifier.padding(start = 12.dp, bottom = 10.dp),
     )
 
-    Column(
+    Surface(
+      shape = RoundedCornerShape(24.dp),
+      color = palette.settingsCard,
       modifier = Modifier.fillMaxWidth(),
-      verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-      if (providerState.keys.isEmpty()) {
-        Surface(
-          shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 6.dp, bottomEnd = 6.dp),
-          color = palette.byokCard,
-          modifier = Modifier.fillMaxWidth().testTag("byok_empty_keys_row"),
-        ) {
+      Column(modifier = Modifier.fillMaxWidth()) {
+        if (providerState.keys.isEmpty()) {
           Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
+            modifier =
+              Modifier.fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .testTag("byok_empty_keys_row"),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Icon(
               imageVector = PhosphorIcons.Regular.Key,
               contentDescription = null,
-              tint = palette.byokMutedIcon,
-              modifier = Modifier.size(21.dp),
+              tint = palette.settingsTextSecondary,
+              modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(14.dp))
             Text(
               text = stringResource(R.string.byok_no_keys_for_provider, provider.displayName),
               style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 15.5.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Normal,
               ),
               color = palette.settingsTextSecondary,
             )
           }
-        }
-      } else {
-        val deleteDesc = stringResource(R.string.byok_cd_delete_key)
-        providerState.keys.forEachIndexed { index, keyEntry ->
-          val itemShape =
-            if (index == 0) {
-              RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
-            } else {
-              RoundedCornerShape(6.dp)
+        } else {
+          val deleteDesc = stringResource(R.string.byok_cd_delete_key)
+          providerState.keys.forEachIndexed { index, keyEntry ->
+            if (index > 0) {
+              HorizontalDivider(
+                color = palette.settingsDivider,
+                thickness = 0.8.dp,
+              )
             }
-          Surface(
-            shape = itemShape,
-            color = palette.byokCard,
-            modifier = Modifier.fillMaxWidth().testTag("byok_key_item_${keyEntry.id}"),
-          ) {
             Row(
-              modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+              modifier =
+                Modifier.fillMaxWidth()
+                  .padding(start = 18.dp, end = 6.dp, top = 11.dp, bottom = 11.dp)
+                  .testTag("byok_key_item_${keyEntry.id}"),
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Icon(
                 imageVector = PhosphorIcons.Regular.Key,
                 contentDescription = null,
-                tint = palette.byokPeachAccent,
+                tint = palette.settingsIconTint,
                 modifier = Modifier.size(20.dp),
               )
               Spacer(modifier = Modifier.width(14.dp))
@@ -397,11 +392,11 @@ private fun ByokProviderDetailView(
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 Text(
                   text = stringResource(R.string.byok_masked_key_value),
                   style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 13.5.sp,
+                    fontSize = 13.sp,
                     letterSpacing = 1.5.sp,
                   ),
                   color = palette.settingsTextSecondary,
@@ -422,43 +417,42 @@ private fun ByokProviderDetailView(
                   imageVector = PhosphorIcons.Regular.Trash,
                   contentDescription = null,
                   tint = palette.settingsTextSecondary,
-                  modifier = Modifier.size(17.dp),
+                  modifier = Modifier.size(16.dp),
                 )
               }
             }
           }
         }
-      }
 
-      Surface(
-        shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
-        color = palette.byokCard,
-        modifier =
-          Modifier.fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp))
-            .clickable(role = Role.Button) { isAddKeyModalVisible = true }
-            .testTag("byok_add_new_key_button"),
-      ) {
+        HorizontalDivider(
+          color = palette.settingsDivider,
+          thickness = 0.8.dp,
+        )
+
         Row(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
+          modifier =
+            Modifier.fillMaxWidth()
+              .minimumInteractiveComponentSize()
+              .clickable(role = Role.Button) { isAddKeyModalVisible = true }
+              .padding(horizontal = 18.dp, vertical = 16.dp)
+              .testTag("byok_add_new_key_button"),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.Center,
         ) {
           Icon(
             imageVector = PhosphorIcons.Regular.Plus,
             contentDescription = null,
-            tint = palette.byokPeachAccent,
+            tint = palette.settingsIconTint,
             modifier = Modifier.size(18.dp),
           )
-          Spacer(modifier = Modifier.width(10.dp))
+          Spacer(modifier = Modifier.width(8.dp))
           Text(
             text = stringResource(R.string.byok_add_new_key),
             style = MaterialTheme.typography.bodyLarge.copy(
               fontSize = 15.5.sp,
               fontWeight = FontWeight.Medium,
             ),
-            color = palette.byokPeachAccent,
+            color = palette.settingsTextPrimary,
           )
         }
       }
@@ -499,43 +493,43 @@ private fun AddApiKeyModal(
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
     Surface(
-      shape = RoundedCornerShape(28.dp),
-      color = palette.byokModalSurface,
-      border = if (palette.isDark) BorderStroke(0.5.dp, Color(0xFF2B2F2C)) else BorderStroke(0.8.dp, palette.settingsDropdownBorder),
+      shape = RoundedCornerShape(24.dp),
+      color = palette.background,
+      border = BorderStroke(0.8.dp, palette.settingsDropdownBorder),
       shadowElevation = 24.dp,
       modifier =
         Modifier.fillMaxWidth()
-          .padding(horizontal = 24.dp)
-          .widthIn(max = 360.dp)
+          .padding(horizontal = 28.dp)
+          .widthIn(max = 340.dp)
           .testTag("byok_add_key_modal"),
     ) {
       Column(
         modifier =
           Modifier.fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 14.dp),
       ) {
         Text(
           text = stringResource(R.string.byok_add_api_key_title),
-          style = MaterialTheme.typography.headlineSmall.copy(
-            fontSize = 23.sp,
-            fontWeight = FontWeight.Normal,
+          style = MaterialTheme.typography.titleMedium.copy(
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Medium,
           ),
           color = palette.settingsTextPrimary,
         )
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         Box(
           contentAlignment = Alignment.CenterStart,
           modifier =
             Modifier.fillMaxWidth()
-              .border(BorderStroke(1.dp, palette.byokFieldBorder), RoundedCornerShape(16.dp))
-              .padding(horizontal = 16.dp, vertical = 17.dp),
+              .border(BorderStroke(1.dp, palette.settingsDropdownBorder), RoundedCornerShape(14.dp))
+              .padding(horizontal = 14.dp, vertical = 14.dp),
         ) {
           if (keyName.isEmpty()) {
             Text(
               text = stringResource(R.string.byok_key_name_placeholder),
-              style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp),
+              style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
               color = palette.settingsTextSecondary,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
@@ -547,31 +541,31 @@ private fun AddApiKeyModal(
             singleLine = true,
             textStyle =
               MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 15.5.sp,
+                fontSize = 15.sp,
                 color = palette.settingsTextPrimary,
               ),
-            cursorBrush = SolidColor(palette.byokPeachAccent),
+            cursorBrush = SolidColor(palette.settingsTextPrimary),
             modifier = Modifier.fillMaxWidth().testTag("byok_modal_key_name_input"),
           )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         Row(
           verticalAlignment = Alignment.CenterVertically,
           modifier =
             Modifier.fillMaxWidth()
-              .border(BorderStroke(1.dp, palette.byokFieldBorder), RoundedCornerShape(16.dp))
-              .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+              .border(BorderStroke(1.dp, palette.settingsDropdownBorder), RoundedCornerShape(14.dp))
+              .padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
         ) {
           Box(
             contentAlignment = Alignment.CenterStart,
-            modifier = Modifier.weight(1f).padding(vertical = 13.dp),
+            modifier = Modifier.weight(1f).padding(vertical = 12.dp),
           ) {
             if (apiKey.isEmpty()) {
               Text(
                 text = stringResource(R.string.byok_provider_key_placeholder, provider.displayName),
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                 color = palette.settingsTextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -585,10 +579,10 @@ private fun AddApiKeyModal(
                 if (isKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
               textStyle =
                 MaterialTheme.typography.bodyLarge.copy(
-                  fontSize = 15.5.sp,
+                  fontSize = 15.sp,
                   color = palette.settingsTextPrimary,
                 ),
-              cursorBrush = SolidColor(palette.byokPeachAccent),
+              cursorBrush = SolidColor(palette.settingsTextPrimary),
               modifier = Modifier.fillMaxWidth().testTag("byok_modal_api_key_input"),
             )
           }
@@ -606,13 +600,13 @@ private fun AddApiKeyModal(
               imageVector =
                 if (isKeyVisible) PhosphorIcons.Regular.EyeSlash else PhosphorIcons.Regular.Eye,
               contentDescription = null,
-              tint = palette.settingsTextPrimary,
-              modifier = Modifier.size(20.dp),
+              tint = palette.settingsIconTint,
+              modifier = Modifier.size(18.dp),
             )
           }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -629,10 +623,10 @@ private fun AddApiKeyModal(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
               ),
-              color = palette.byokPeachAccent,
+              color = palette.modalAccent,
             )
           }
-          Spacer(modifier = Modifier.width(8.dp))
+          Spacer(modifier = Modifier.width(6.dp))
           TextButton(
             onClick = { if (canAdd) onAdd(keyName, apiKey) },
             enabled = canAdd,
@@ -644,7 +638,7 @@ private fun AddApiKeyModal(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
               ),
-              color = if (canAdd) palette.byokPeachAccent else palette.byokPeachAccent.copy(alpha = 0.4f),
+              color = if (canAdd) palette.modalAccent else palette.modalAccent.copy(alpha = 0.4f),
             )
           }
         }
